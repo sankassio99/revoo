@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { IconBolt, IconChevronDown, IconChevronRight, IconUser } from "@tabler/icons-react";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { addCalendarDays, fetchAppointmentAvailability, formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
@@ -105,14 +106,14 @@ export function AppointmentTimeStep({
     if (loading || !professionalId) return null;
     if (!times.length) return <p className="text-sm text-muted">{t("No free times in this period.")}</p>;
     return (
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2">
         {times.map((time) => (
           <button
             aria-pressed={selectedTime === time && date === day?.date}
-            className={`min-h-12 rounded-xl border px-3 text-sm font-medium transition ${
+            className={`min-h-10 rounded-full border px-3 text-sm font-medium transition ${
               selectedTime === time && date === day?.date
                 ? "border-brand bg-brand text-white"
-                : "border-transparent bg-white text-ink hover:border-brand/40"
+                : "border-line/70 bg-white text-ink hover:border-brand/40"
             }`}
             key={time}
             onClick={() => onTimeChange(date, time)}
@@ -126,41 +127,49 @@ export function AppointmentTimeStep({
   }
 
   return (
-    <section aria-labelledby="appointment-time-title" className="grid gap-5">
+    <section aria-labelledby="appointment-time-title" className="grid gap-4">
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-time-title">{t("What time?")}</h2>
         <p className="mt-1 text-sm text-muted">{formatCalendarDate(date, locale, { dateStyle: "full" })}</p>
       </div>
 
-      <label className="grid gap-2 text-sm font-medium text-ink" htmlFor="appointment-professional">
-        {t("Professional")}
-        <select
-          className="h-12 w-full rounded-xl border border-transparent bg-white px-4 font-normal outline-none focus:border-brand"
-          id="appointment-professional"
-          onChange={(event) => onProfessionalChange(event.target.value)}
-          value={professionalId}
-        >
-          <option value="">{t("Choose a professional")}</option>
-          {compatibleProfessionals.map((professional: AppointmentProfessionalOption) => (
-            <option key={professional.id} value={professional.id}>{professional.name}</option>
-          ))}
-        </select>
-      </label>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted">{t("Only free times are shown.")}</p>
+        <label className="relative block shrink-0" htmlFor="appointment-professional">
+          <span className="sr-only">{t("Professional")}</span>
+          <IconUser aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand" size={16} />
+          <select
+            className="h-9 max-w-[190px] appearance-none rounded-full border border-line/70 bg-white py-1 pl-8 pr-8 text-xs font-medium text-ink outline-none focus:border-brand"
+            id="appointment-professional"
+            onChange={(event) => onProfessionalChange(event.target.value)}
+            value={professionalId}
+          >
+            <option value="">{t("Choose a professional")}</option>
+            {compatibleProfessionals.map((professional: AppointmentProfessionalOption) => (
+              <option key={professional.id} value={professional.id}>{professional.name}</option>
+            ))}
+          </select>
+          <IconChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" size={14} />
+        </label>
+      </div>
 
       {nextSlot && professionalId && (
         <button
-          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-brand/15 bg-brand-soft px-4 text-left text-sm text-ink"
+          className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-[#e8f2b5] px-4 text-left text-sm text-ink"
           onClick={() => onTimeChange(nextSlot.date, nextSlot.time)}
           type="button"
         >
-          <span>
-            <span className="block font-medium">{t("Next free slot")}</span>
+          <span className="flex min-w-0 items-center gap-3">
+            <IconBolt aria-hidden="true" className="shrink-0 text-brand" size={20} />
+            <span className="min-w-0">
+              <span className="block font-semibold">{t("Next free slot")}</span>
             <span className="mt-0.5 block text-muted">
               {nextSlot.date === date ? "" : `${formatCalendarDate(nextSlot.date, locale, { day: "numeric", month: "short" })} · `}
               {nextSlot.time}
             </span>
+            </span>
           </span>
-          <span aria-hidden="true" className="text-lg">→</span>
+          <IconChevronRight aria-hidden="true" className="shrink-0 text-ink" size={18} />
         </button>
       )}
 
@@ -168,13 +177,13 @@ export function AppointmentTimeStep({
         <p className="rounded-xl bg-white p-3 text-sm text-muted">{t("Choose a professional to see available times.")}</p>
       )}
 
-      <div className="grid gap-5" aria-busy={loading}>
-        <div className="grid gap-3">
-          <h3 className="text-sm font-semibold text-ink">{t("Morning")}</h3>
+      <div className="grid gap-4" aria-busy={loading}>
+        <div className="grid gap-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">{t("Morning")}</h3>
           {renderSlots(morning)}
         </div>
-        <div className="grid gap-3">
-          <h3 className="text-sm font-semibold text-ink">{t("Afternoon")}</h3>
+        <div className="grid gap-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">{t("Afternoon")}</h3>
           {renderSlots(afternoon)}
         </div>
       </div>

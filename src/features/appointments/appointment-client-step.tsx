@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconClock, IconSearch, IconUserPlus } from "@tabler/icons-react";
+import { IconCheck, IconChevronRight, IconClock, IconSearch, IconUserPlus } from "@tabler/icons-react";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
@@ -146,7 +146,7 @@ export function AppointmentClientStep({
   }
 
   return (
-    <section aria-labelledby="appointment-client-title" className="grid gap-5">
+    <section aria-labelledby="appointment-client-title" className="grid gap-4">
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-client-title">{t("Who is it for?")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Search by name or phone number.")}</p>
@@ -156,7 +156,7 @@ export function AppointmentClientStep({
         <IconSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={18} />
         <Input
           autoComplete="off"
-          className="h-12 rounded-xl border-0 bg-white pl-11"
+          className="h-11 rounded-xl border-2 border-brand/60 bg-white pl-11 focus-visible:border-brand"
           id="appointment-customer-search"
           onChange={(event) => {
             setQuery(event.target.value);
@@ -172,13 +172,16 @@ export function AppointmentClientStep({
 
       <div className="grid gap-2" aria-busy={loading}>
         {!trimmedQuery && <h3 className="text-sm font-semibold text-ink">{t("Recent clients")}</h3>}
+        {trimmedQuery && customers.length > 0 && (
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">{t("Matching clients")}</h3>
+        )}
         {customers.map((customer) => {
           const isSelected = client?.id === customer.id;
           return (
             <button
               aria-pressed={isSelected}
-              className={`flex min-h-[68px] items-center gap-3 rounded-2xl border px-3 py-2 text-left transition ${
-                isSelected ? "border-brand bg-brand-soft" : "border-transparent bg-white hover:border-line"
+              className={`flex min-h-[60px] items-center gap-3 rounded-2xl border px-3 py-2 text-left transition ${
+                isSelected ? "border-brand bg-white" : "border-transparent bg-white hover:border-line"
               }`}
               key={customer.id}
               onClick={() => {
@@ -200,7 +203,9 @@ export function AppointmentClientStep({
                   )}
                 </span>
               </span>
-              {isSelected && <span aria-hidden="true" className="text-brand">✓</span>}
+              {isSelected
+                ? <IconCheck aria-hidden="true" className="shrink-0 text-brand" size={18} />
+                : <IconChevronRight aria-hidden="true" className="shrink-0 text-muted" size={17} />}
             </button>
           );
         })}
@@ -231,16 +236,20 @@ export function AppointmentClientStep({
         <div className="grid gap-2">
           {customers.length > 0 && <p className="text-xs text-muted">{t("Not one of these?")}</p>}
           <button
-            className="flex min-h-12 items-center gap-3 rounded-xl border border-dashed border-line bg-white px-4 text-left text-sm text-ink disabled:opacity-60"
+            className="flex min-h-14 items-center gap-3 rounded-2xl bg-ink px-3 text-left text-sm text-white disabled:opacity-60"
             disabled={creating}
             onClick={() => void createClient()}
             type="button"
           >
-            <IconUserPlus aria-hidden="true" className="text-brand" size={18} />
-            <span>
-              {t("Create new client")} “{trimmedQuery}”
-              {creating && <span className="ml-2 text-muted">{t("Creating…")}</span>}
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f2b5] text-ink">
+              <IconUserPlus aria-hidden="true" size={18} />
             </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{t("Create")} “{trimmedQuery}” {t("as a new client")}</span>
+              <span className="mt-0.5 block text-xs text-white/65">{t("Only the name is required.")}</span>
+              {creating && <span className="ml-2 text-xs text-white/65">{t("Creating…")}</span>}
+            </span>
+            <IconChevronRight aria-hidden="true" className="shrink-0 text-white/70" size={18} />
           </button>
           <p className="text-xs text-muted">{t("You can add their phone number after booking.")}</p>
         </div>

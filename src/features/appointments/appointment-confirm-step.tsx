@@ -1,6 +1,6 @@
 "use client";
 
-import { IconPencil } from "@tabler/icons-react";
+import { IconPencil, IconScissors, IconUser } from "@tabler/icons-react";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
@@ -26,6 +26,7 @@ function wallTimeAfter(time: string, durationMinutes: number) {
 
 export function AppointmentConfirmStep({
   date,
+  today,
   time,
   durationMinutes,
   priceMinorUnits,
@@ -38,6 +39,7 @@ export function AppointmentConfirmStep({
   onEdit,
 }: {
   date: string;
+  today: string;
   time: string;
   durationMinutes: number;
   priceMinorUnits: number;
@@ -54,36 +56,40 @@ export function AppointmentConfirmStep({
   const dateLabel = formatCalendarDate(date, locale, { weekday: "long", day: "numeric", month: "long" });
   const endTime = wallTimeAfter(time, durationMinutes);
   const rows = [
-    { label: "Client", value: client.name, step: "client" as const },
-    { label: "Service", value: selectedServices.map((service) => service.name).join(", "), step: "service" as const },
-    { label: "Professional", value: professional.name, step: "time" as const },
+    { label: "Client", value: client.name, step: "client" as const, icon: <IconUser aria-hidden="true" size={18} />, color: "bg-[#f0e5d8] text-ink" },
+    { label: "Service", value: selectedServices.map((service) => service.name).join(", "), step: "service" as const, icon: <IconScissors aria-hidden="true" size={18} />, color: "bg-brand-soft text-brand" },
+    { label: "Professional", value: professional.name, step: "time" as const, icon: <IconUser aria-hidden="true" size={18} />, color: "bg-[#e8f2b5] text-ink" },
   ];
 
   return (
-    <section aria-labelledby="appointment-confirm-title" className="grid gap-5">
+    <section aria-labelledby="appointment-confirm-title" className="grid gap-4">
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-confirm-title">{t("Is everything right?")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Take a moment to review the appointment.")}</p>
       </div>
 
-      <div className="rounded-3xl bg-forest p-5 text-white sm:p-6">
-        <p className="text-xs font-medium uppercase tracking-[0.12em] text-white/60">{t("Appointment")}</p>
-        <p className="mt-3 text-lg font-medium capitalize">{dateLabel}</p>
-        <p className="mt-1 text-sm text-white/75">{time}–{endTime}</p>
-        <div className="mt-5 flex items-end justify-between gap-4 border-t border-white/15 pt-4">
-          <span className="text-sm text-white/70">{durationMinutes} {t("min")}</span>
-          <span className="text-xl font-medium">{formatCurrency(priceMinorUnits / 100, currency, locale)}</span>
+      <div className="rounded-3xl bg-ink p-5 text-white sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <span className="rounded-full bg-[#e8f2b5] px-3 py-1 text-[11px] font-semibold capitalize text-ink">
+            {date === today ? `${t("Today")} · ` : ""}{dateLabel}
+          </span>
+          <span className="shrink-0 text-lg font-semibold">{formatCurrency(priceMinorUnits / 100, currency, locale)}</span>
         </div>
+        <p className="mt-4 text-3xl font-semibold tracking-[-0.04em]">{time}–{endTime}</p>
+        <p className="mt-1 text-xs text-white/65">{durationMinutes} {t("min")}</p>
       </div>
 
-      <div className="divide-y divide-line rounded-2xl bg-white px-4">
+      <div className="grid gap-2">
         {rows.map((row) => (
-          <div className="flex min-h-[68px] items-center gap-3 py-3" key={row.label}>
-            <span className="w-24 shrink-0 text-xs text-muted">{t(row.label)}</span>
-            <span className="min-w-0 flex-1 text-sm font-medium text-ink">{row.value}</span>
+          <div className="flex min-h-[62px] items-center gap-3 rounded-2xl bg-white px-3 py-2" key={row.label}>
+            <span className={`grid size-9 shrink-0 place-items-center rounded-full ${row.color}`}>{row.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{t(row.label)}</span>
+              <span className="mt-0.5 block truncate text-sm font-medium text-ink">{row.value}</span>
+            </span>
             <button
               aria-label={`${t("Edit")} ${t(row.label)}`}
-              className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f5f4f0] text-ink hover:bg-brand-soft hover:text-brand"
               onClick={() => onEdit(row.step)}
               type="button"
             >

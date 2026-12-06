@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconCheck } from "@tabler/icons-react";
+import { IconCheck, IconSparkles } from "@tabler/icons-react";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { formatCurrency } from "@/lib/i18n/format";
@@ -110,10 +110,10 @@ export function AppointmentServiceStep({
   useEffect(() => onCanContinue(canContinue), [canContinue, onCanContinue]);
 
   return (
-    <section aria-labelledby="appointment-service-title" className="grid gap-5">
+    <section aria-labelledby="appointment-service-title" className="grid gap-4">
       <div>
-        <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-service-title">{t("What service?")}</h2>
-        <p className="mt-1 text-sm text-muted">{t("Choose one or more services.")}</p>
+        <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-service-title">{t("What will you do?")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("Choose more than one if needed.")}</p>
       </div>
       <div className="grid gap-2">
         {compatibleServices.map((service) => {
@@ -121,21 +121,26 @@ export function AppointmentServiceStep({
           return (
             <button
               aria-pressed={selected}
-              className={`flex min-h-[72px] items-center gap-3 rounded-2xl border px-4 py-3 text-left transition ${
-                selected ? "border-brand bg-brand-soft" : "border-transparent bg-white hover:border-line"
+              className={`flex min-h-[62px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${
+                selected ? "border-brand bg-white" : "border-transparent bg-white hover:border-line"
               }`}
               key={service.id}
               onClick={() => onToggleService(service.id)}
               type="button"
             >
-              <span className={`grid size-10 shrink-0 place-items-center rounded-full ${selected ? "bg-brand text-white" : "bg-surface text-muted"}`}>
-                {selected ? <IconCheck aria-hidden="true" size={18} /> : <span aria-hidden="true">✦</span>}
+              <span className={`grid size-9 shrink-0 place-items-center rounded-full ${selected ? "bg-[#e8f2b5] text-ink" : "bg-brand-soft text-brand"}`}>
+                <IconSparkles aria-hidden="true" size={17} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink">{service.name}</span>
                 <span className="mt-1 block text-xs text-muted">{service.durationMinutes} {t("min")}</span>
               </span>
               <span className="text-sm font-medium text-ink">{formatCurrency(service.priceMinorUnits / 100, currency, locale)}</span>
+              <span className={`grid size-7 shrink-0 place-items-center rounded-full border ${
+                selected ? "border-brand bg-brand text-white" : "border-line text-transparent"
+              }`}>
+                {selected && <IconCheck aria-hidden="true" size={15} />}
+              </span>
             </button>
           );
         })}

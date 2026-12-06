@@ -108,7 +108,7 @@ export function AppointmentDateStep({
   const monthLabel = formatCalendarDate(`${month}-01`, locale, { month: "long", year: "numeric" });
 
   return (
-    <section aria-labelledby="appointment-date-title" className="grid gap-5">
+    <section aria-labelledby="appointment-date-title" className="grid gap-4">
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-date-title">{t("What day?")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Choose a day. Days without availability appear in grey.")}</p>
@@ -121,7 +121,11 @@ export function AppointmentDateStep({
         ].map((chip) => (
           <button
             aria-pressed={selectedDate === chip.date}
-            className={`min-h-10 rounded-full px-4 text-sm transition ${selectedDate === chip.date ? "bg-ink text-white" : "bg-white text-ink hover:bg-surface"}`}
+            className={`min-h-8 rounded-full px-3.5 text-xs font-medium transition ${
+              selectedDate === chip.date
+                ? "border border-brand bg-white text-brand"
+                : "border border-transparent bg-white text-ink hover:bg-surface"
+            }`}
             key={chip.label}
             onClick={() => choose(chip.date)}
             type="button"
@@ -131,13 +135,13 @@ export function AppointmentDateStep({
         ))}
       </div>
 
-      <div className="grid gap-4">
+      <div className="grid gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-medium capitalize text-ink">{monthLabel}</h3>
-          <div className="flex gap-2">
+          <h3 className="text-sm font-semibold capitalize text-ink">{monthLabel}</h3>
+          <div className="flex gap-1">
             <button
               aria-label={t("Previous month")}
-              className="grid size-10 place-items-center rounded-full bg-white text-ink hover:bg-surface"
+              className="grid size-8 place-items-center rounded-full bg-white text-ink hover:bg-surface"
               onClick={() => changeMonth(-1)}
               type="button"
             >
@@ -145,7 +149,7 @@ export function AppointmentDateStep({
             </button>
             <button
               aria-label={t("Next month")}
-              className="grid size-10 place-items-center rounded-full bg-white text-ink hover:bg-surface"
+              className="grid size-8 place-items-center rounded-full bg-white text-ink hover:bg-surface"
               onClick={() => changeMonth(1)}
               type="button"
             >
@@ -153,9 +157,9 @@ export function AppointmentDateStep({
             </button>
           </div>
         </div>
-        <div aria-busy={loading} className="grid grid-cols-7 gap-y-2">
+        <div aria-busy={loading} className="grid grid-cols-7 gap-y-1">
           {weekdayLabels.map((label, index) => (
-            <span className="grid h-8 place-items-center text-xs text-muted" key={`${label}-${index}`}>{label}</span>
+            <span className="grid h-6 place-items-center text-[11px] font-medium text-muted" key={`${label}-${index}`}>{label}</span>
           ))}
           {dates.map((date) => {
             const dayAvailability = availability.get(date);
@@ -168,7 +172,7 @@ export function AppointmentDateStep({
               <button
                 aria-label={formatCalendarDate(date, locale, { dateStyle: "full" })}
                 aria-pressed={selected}
-                className={`mx-auto grid size-11 place-items-center rounded-full text-sm transition sm:size-12 ${
+                className={`mx-auto grid size-9 place-items-center rounded-full text-xs font-medium transition ${
                   disabled
                     ? "cursor-not-allowed bg-stone-soft text-muted/50"
                     : selected

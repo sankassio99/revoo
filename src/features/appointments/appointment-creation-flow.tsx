@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconArrowLeft, IconCheck, IconX } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconCheck, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -218,56 +218,55 @@ export function AppointmentCreationFlow({
       >
         <SheetTitle className="sr-only">{t("New appointment")}</SheetTitle>
         <SheetDescription className="sr-only">{t("Book an appointment in five steps.")}</SheetDescription>
-        <header className="shrink-0 border-b border-line/70 bg-[#f5f4f0] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-7">
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <header className="shrink-0 border-b border-line/70 bg-[#f5f4f0] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7">
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
             <button
-              aria-label={t("Go back")}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={step === "date" || step === "complete"}
+              aria-label={step === "date" || step === "complete" ? t("Close appointment flow") : t("Go back")}
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-ink hover:bg-surface"
               onClick={() => {
-                if (returnToConfirm) navigateTo("confirm");
+                if (step === "date" || step === "complete") closeFlow();
+                else if (returnToConfirm) navigateTo("confirm");
                 else navigateTo(flowSteps[Math.max(0, stepIndex(step) - 1)]);
               }}
               type="button"
             >
-              <IconArrowLeft aria-hidden="true" size={18} />
+              {step === "date" || step === "complete"
+                ? <IconX aria-hidden="true" size={18} />
+                : <IconArrowLeft aria-hidden="true" size={18} />}
             </button>
-            <p className="min-w-0 flex-1 text-center text-sm font-medium text-ink">{t("New appointment")}</p>
-            <button
-              aria-label={t("Close appointment flow")}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-ink hover:bg-surface"
-              onClick={closeFlow}
-              type="button"
-            >
-              <IconX aria-hidden="true" size={18} />
-            </button>
+            <p className="min-w-0 flex-1 text-left text-lg font-semibold tracking-[-0.03em] text-ink">{t("New appointment")}</p>
           </div>
           {step !== "complete" && (
-            <nav aria-label={t("Appointment steps")} className="mx-auto mt-4 max-w-2xl">
-              <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <nav aria-label={t("Appointment steps")} className="mx-auto mt-3 max-w-2xl">
+              <ol className="flex flex-wrap items-center justify-start gap-x-1.5 gap-y-1">
                 {flowSteps.map((item, index) => {
                   const currentIndex = stepIndex(step);
                   const completed = index < currentIndex;
                   const current = item === step;
                   const value = completed ? completedValue(item) : "";
                   return (
-                    <li className="flex items-center gap-2" key={item}>
-                      {index > 0 && <span aria-hidden="true" className="text-xs text-muted/50">›</span>}
+                    <li className="flex min-w-0 items-center gap-1.5" key={item}>
+                      {index > 0 && <span aria-hidden="true" className="text-xs text-muted/45">›</span>}
                       {completed ? (
                         <button
-                          className="inline-flex min-h-8 items-center gap-1 text-xs text-ink"
+                          className="inline-flex min-h-8 max-w-[112px] items-center gap-1 rounded-full border border-line/70 bg-white px-2.5 text-[11px] font-medium text-ink"
                           onClick={() => navigateTo(item)}
                           type="button"
                         >
-                          <IconCheck aria-hidden="true" className="text-brand" size={14} />
-                          <span>{value || t(stepLabelKeys[item])}</span>
+                          <IconCheck aria-hidden="true" className="shrink-0 text-brand" size={13} />
+                          <span className="truncate">{value || t(stepLabelKeys[item])}</span>
                         </button>
                       ) : (
                         <span
                           aria-current={current ? "step" : undefined}
-                          className={`min-h-8 py-2 text-xs ${current ? "font-semibold text-brand" : "text-muted/60"}`}
+                          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium ${
+                            current ? "bg-brand text-white" : "text-muted/60"
+                          }`}
                         >
-                          {t(stepLabelKeys[item])}
+                          <span className={`grid size-[17px] shrink-0 place-items-center rounded-full text-[10px] ${
+                            current ? "bg-white/20 text-white" : "bg-stone-soft text-muted/70"
+                          }`}>{index + 1}</span>
+                          <span>{t(stepLabelKeys[item])}</span>
                         </span>
                       )}
                     </li>
@@ -278,7 +277,7 @@ export function AppointmentCreationFlow({
           )}
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-28 pt-6 sm:px-7 sm:pt-8">
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-28 pt-4 sm:px-7 sm:pt-6">
           <div className="mx-auto w-full max-w-2xl">
             {step === "date" && (
               <AppointmentDateStep
@@ -338,6 +337,7 @@ export function AppointmentCreationFlow({
                 currency={currency}
                 date={selectedDate}
                 durationMinutes={durationMinutes}
+                today={today}
                 onEdit={(target) => navigateTo(target, true)}
                 onSendReminderChange={setSendReminder}
                 priceMinorUnits={priceMinorUnits}
@@ -363,19 +363,21 @@ export function AppointmentCreationFlow({
             <div className="mx-auto max-w-2xl">
               {step === "confirm" ? (
                 <Button
-                  className="h-12 w-full rounded-full bg-forest text-sm font-medium text-white hover:bg-[#20483b]"
+                  className="flex h-12 w-full items-center justify-between rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand/90"
                   disabled={busy || !client || !selectedProfessional || !serviceIds.length}
                   onClick={() => void confirmAppointment()}
                 >
-                  {t(busy ? "Confirming…" : "Confirm appointment")}
+                  <span>{t(busy ? "Confirming…" : "Confirm booking")}</span>
+                  <IconCheck aria-hidden="true" size={18} />
                 </Button>
               ) : (
                 <Button
-                  className="h-12 w-full rounded-full bg-forest text-sm font-medium text-white hover:bg-[#20483b] disabled:bg-forest/40"
+                  className="flex h-12 w-full items-center justify-between rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-ink/90 disabled:bg-ink/40"
                   disabled={!stepCanContinue || busy}
                   onClick={continueFlow}
                 >
-                  {stepSummary}
+                  <span>{stepSummary}</span>
+                  <IconArrowRight aria-hidden="true" size={18} />
                 </Button>
               )}
             </div>
