@@ -1,58 +1,135 @@
 import Link from "next/link";
-import { ArrowRight, UsersThree } from "@phosphor-icons/react/dist/ssr";
-import { getWorkspaceSettings } from "@/features/workspaces/workspace-settings.service";
-import { WorkspaceSettingsForm } from "@/features/workspaces/workspace-settings-form";
+import {
+  Scissors,
+  Storefront,
+  UserCircleCheck,
+  UsersFour,
+  UsersThree,
+} from "@phosphor-icons/react/dist/ssr";
+import { AppHeader } from "@/components/ui/app-header";
+import { ListRow } from "@/components/ui/list-row";
+import type { Tone } from "@/components/ui/tones";
+import { getFollowUpCustomers } from "@/features/dashboard/dashboard.service";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
 import { getSessionUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { LanguageSelector } from "@/features/i18n/language-selector";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
 
 export const dynamic = "force-dynamic";
 
+const settingsDestinations = [
+  {
+    title: "Your customers",
+    description: "Files, notes and history",
+    href: "/workspace/customers",
+    tone: "sun",
+    icon: <UsersThree />,
+  },
+  {
+    title: "Services",
+    description: "Prices and durations",
+    href: "/workspace/settings/catalog",
+    tone: "brand",
+    icon: <Scissors />,
+  },
+  {
+    title: "Professionals",
+    description: "Hours and specialties",
+    href: "/workspace/settings/catalog",
+    tone: "leaf",
+    icon: <UserCircleCheck />,
+  },
+  {
+    title: "Your business",
+    description: "Name, address and hours",
+    href: "/workspace/settings/business",
+    tone: "ink",
+    icon: <Storefront />,
+  },
+  {
+    title: "Team",
+    description: "Invites and permissions",
+    href: "/workspace/settings/team",
+    tone: "stone",
+    icon: <UsersFour />,
+  },
+] satisfies Array<{
+  title: string;
+  description: string;
+  href: string;
+  tone: Tone;
+  icon: React.ReactNode;
+}>;
+
 export default async function WorkspaceSettingsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+
   const { workspace } = await getCurrentWorkspace(user);
   const locale = await getRequestLocale();
+
   if (!workspace) {
     return (
-      <section className="py-12">
-        <h1 className="text-3xl font-medium tracking-[-0.06em] text-ink">{translate(locale, "Business settings")}</h1>
-        <p className="mt-2 text-sm text-muted">{translate(locale, "Create a workspace before configuring business settings.")}</p>
-        <Link className="mt-4 inline-block text-sm text-forest underline underline-offset-4" href="/workspace/new">{translate(locale, "Create a workspace")}</Link>
+      <section className="mx-auto flex min-h-[calc(100dvh-11rem)] max-w-[700px] flex-col justify-center py-10">
+        <h1 className="text-3xl font-medium tracking-[-0.06em] text-ink">
+          {translate(locale, "Settings")}
+        </h1>
+        <p className="mt-2 text-sm text-muted">
+          {translate(locale, "Create a workspace before configuring business settings.")}
+        </p>
+        <Link className="mt-4 inline-block text-sm text-forest underline underline-offset-4" href="/workspace/new">
+          {translate(locale, "Create a workspace")}
+        </Link>
       </section>
     );
   }
 
-  const settings = await getWorkspaceSettings(user, workspace.tenantId);
+  const { customers } = await getFollowUpCustomers(user, workspace.tenantId);
+
   return (
-    <div className="page-reveal">
-      <div className="flex flex-col justify-between gap-5 border-b border-line pb-7 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{translate(locale, "Set the pace")}</p>
-          <h1 className="mt-3 text-3xl font-medium tracking-[-0.065em] text-ink sm:text-[2.75rem]">{translate(locale, "Business settings")}</h1>
-          <p className="mt-2 text-sm text-muted">{workspace.name} <span className="px-1 text-line">·</span> {translate(locale, workspace.role)}</p>
+    <div className="-mx-4 -mt-7 -mb-10 min-h-dvh p-1.5 sm:-mx-7 sm:-mt-9 lg:-mx-10">
+      <section
+        aria-labelledby="settings-hub-heading"
+        className="page-reveal mx-auto flex min-h-[calc(100dvh-12px)] w-full flex-col rounded-[32px] bg-canvas px-3 pb-28 pt-5 text-ink"
+      >
+        <AppHeader
+          title={workspace.name}
+          subtitle={translate(locale, "Your studio")}
+          notifications={customers.length > 0}
+        />
+
+        <div className="mt-6">
+          <h1
+            className="text-display font-medium tracking-[-0.06em] text-ink"
+            id="settings-hub-heading"
+          >
+            {translate(locale, "Settings")}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            {translate(locale, "Manage your studio, team and services.")}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <LanguageSelector />
-          <Link className="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-forest hover:underline" href="/workspace/settings/catalog">
-            {translate(locale, "Services and team")} <ArrowRight size={14} />
-          </Link>
-        </div>
-      </div>
-      {workspace.role !== "owner" && (
-        <p className="mt-5 border-l-2 border-accent pl-3 text-xs leading-5 text-muted">{translate(locale, "Only workspace owners can make changes. You can view the current business configuration below.")}</p>
-      )}
-      <div className="pt-7">
-        <WorkspaceSettingsForm initial={settings} owner={workspace.role === "owner"} tenantId={workspace.tenantId} />
-      </div>
-      {workspace.role === "owner" && (
-        <Link className="mt-8 inline-flex items-center gap-2 border-t border-line pt-5 text-xs font-medium text-forest hover:underline" href="/workspace/settings/team">
-          <UsersThree size={15} /> {translate(locale, "Manage team invitations")} <ArrowRight size={14} />
-        </Link>
-      )}
+
+        <nav
+          aria-label={translate(locale, "Settings destinations")}
+          className="mt-5"
+        >
+          <ul className="grid gap-2">
+            {settingsDestinations.map((destination) => (
+              <li key={destination.title}>
+                <ListRow
+                  href={destination.href}
+                  icon={destination.icon}
+                  subtitle={translate(locale, destination.description)}
+                  title={translate(locale, destination.title)}
+                  tone={destination.tone}
+                />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </section>
     </div>
   );
 }

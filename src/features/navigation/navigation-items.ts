@@ -50,6 +50,11 @@ export const navigationItems = [
     items: [
       {
         href: "/workspace/settings",
+        label: "Settings overview",
+        icon: GearSix,
+      },
+      {
+        href: "/workspace/settings/business",
         label: "Business",
         icon: GearSix,
       },

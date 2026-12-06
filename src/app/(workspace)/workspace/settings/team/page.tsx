@@ -32,7 +32,7 @@ export default async function TeamSettingsPage() {
 
   return (
     <div className="page-reveal">
-      <Link className="text-xs font-medium text-muted hover:text-forest" href="/workspace/settings">{translate(locale, "Business settings")}</Link>
+      <Link className="text-xs font-medium text-muted hover:text-forest" href="/workspace/settings">{translate(locale, "Settings")}</Link>
       <div className="mt-5 border-b border-line pb-7">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{translate(locale, "Grow together")}</p>
         <h1 className="mt-2 text-3xl font-medium tracking-[-0.065em] text-ink sm:text-[2.75rem]">{translate(locale, "Team access")}</h1>

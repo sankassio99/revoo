@@ -6,6 +6,7 @@ const authEmulatorHost =
 const firestoreEmulatorHost =
   process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080";
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "demo-api-key";
+let tenantId = "";
 
 test.beforeEach(async ({ page }) => {
   try {
@@ -52,6 +53,8 @@ test.beforeEach(async ({ page }) => {
     data: { name: "Navigation Test Studio", currency: "EUR", timeZone: "UTC" },
   });
   expect(workspaceResponse.status()).toBe(201);
+  const workspace = (await workspaceResponse.json()) as { tenantId: string };
+  tenantId = workspace.tenantId;
 });
 
 test("navigates to every primary workspace destination", async ({ page }) => {
@@ -80,7 +83,8 @@ test("opens Settings destinations from the expandable group", async ({ page }) =
   await expect(settingsToggle).toHaveAttribute("aria-expanded", "true");
 
   for (const destination of [
-    { label: "Business", href: "/workspace/settings" },
+    { label: "Settings overview", href: "/workspace/settings" },
+    { label: "Business", href: "/workspace/settings/business" },
     { label: "Catalog", href: "/workspace/settings/catalog" },
     { label: "Team", href: "/workspace/settings/team" },
   ]) {
@@ -89,6 +93,93 @@ test("opens Settings destinations from the expandable group", async ({ page }) =
     await expect(page).toHaveURL(new RegExp(`${destination.href.replaceAll("/", "\\/")}$`));
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(settingsToggle).toHaveAttribute("aria-expanded", "true");
+  }
+});
+
+test("shows all settings hub destinations on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace/settings");
+
+  const hub = page.getByRole("navigation", { name: "Settings destinations" });
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+  await expect(page.getByText("Navigation Test Studio", { exact: true })).toBeVisible();
+
+  for (const destination of [
+    { label: "Your customers", href: "/workspace/customers" },
+    { label: "Services", href: "/workspace/settings/catalog" },
+    { label: "Professionals", href: "/workspace/settings/catalog" },
+    { label: "Your business", href: "/workspace/settings/business" },
+    { label: "Team", href: "/workspace/settings/team" },
+  ]) {
+    const link = hub.getByRole("link", { name: new RegExp(`^${destination.label}`) });
+    await expect(link).toHaveAttribute("href", destination.href);
+  }
+
+  await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
+test("business settings remain editable for owners and read-only for staff", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/workspace/settings/business");
+  await expect(page.getByLabel("Business name")).toBeEnabled();
+
+  const staffEmail = `staff-${randomUUID()}@example.test`;
+  const password = `Revoo-${randomUUID()}!`;
+  const authUrl = `http://${authEmulatorHost}/identitytoolkit.googleapis.com/v1`;
+  const signUpResponse = await page.request.post(
+    `${authUrl}/accounts:signUp?key=${apiKey}`,
+    {
+      data: { email: staffEmail, password, returnSecureToken: true },
+    },
+  );
+  expect(signUpResponse.ok()).toBeTruthy();
+  const signUp = (await signUpResponse.json()) as { idToken: string };
+
+  const verifyResponse = await page.request.post(
+    `${authUrl}/accounts:update?key=${apiKey}`,
+    {
+      data: {
+        idToken: signUp.idToken,
+        emailVerified: true,
+        returnSecureToken: true,
+      },
+    },
+  );
+  expect(verifyResponse.ok()).toBeTruthy();
+  const verified = (await verifyResponse.json()) as { idToken: string };
+
+  const invitationResponse = await page.request.post(
+    `/api/workspaces/${tenantId}/invitations`,
+    { data: { email: staffEmail } },
+  );
+  expect(invitationResponse.status()).toBe(201);
+  const invitation = (await invitationResponse.json()) as { token: string };
+
+  const staffContext = await browser.newContext({
+    baseURL: "http://127.0.0.1:3000",
+  });
+  try {
+    const staffPage = await staffContext.newPage();
+    const sessionResponse = await staffPage.request.post("/api/session", {
+      data: { idToken: verified.idToken },
+    });
+    expect(sessionResponse.ok()).toBeTruthy();
+
+    const acceptResponse = await staffPage.request.post(
+      `/api/workspaces/${tenantId}/invitations/accept`,
+      { data: { token: invitation.token } },
+    );
+    expect(acceptResponse.ok()).toBeTruthy();
+
+    await staffPage.goto("/workspace/settings/business");
+    await expect(staffPage.getByLabel("Business name")).toBeDisabled();
+  } finally {
+    await staffContext.close();
   }
 });
 

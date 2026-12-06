@@ -5,6 +5,6 @@ import { usePathname } from "next/navigation";
 
 export function AppFrameTopbar({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (pathname === "/workspace") return null;
+  if (pathname === "/workspace" || pathname === "/workspace/settings") return null;
   return children;
 }

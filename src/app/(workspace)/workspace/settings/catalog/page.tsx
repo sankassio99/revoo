@@ -28,7 +28,7 @@ export default async function CatalogPage() {
   return (
     <div className="page-reveal">
       <div className="border-b border-line pb-7">
-        <Link className="text-xs font-medium text-muted hover:text-forest" href="/workspace/settings">{translate(locale, "Business settings")}</Link>
+        <Link className="text-xs font-medium text-muted hover:text-forest" href="/workspace/settings">{translate(locale, "Settings")}</Link>
         <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{translate(locale, "The shape of your work")}</p>
         <h1 className="mt-2 text-3xl font-medium tracking-[-0.065em] text-ink sm:text-[2.75rem]">{translate(locale, "Services and team")}</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted">

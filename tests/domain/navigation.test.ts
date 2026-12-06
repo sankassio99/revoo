@@ -29,6 +29,7 @@ describe("resolveNavigation", () => {
 
   it.each([
     ["/workspace/settings", "/workspace/settings"],
+    ["/workspace/settings/business", "/workspace/settings/business"],
     ["/workspace/settings/catalog", "/workspace/settings/catalog"],
     ["/workspace/settings/team", "/workspace/settings/team"],
   ])("marks the matching Settings destination active at %s", (pathname, activeHref) => {
