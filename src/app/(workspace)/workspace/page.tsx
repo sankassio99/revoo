@@ -90,9 +90,6 @@ export default async function WorkspaceHomePage() {
             className="!size-14 !min-h-14 !min-w-14 [&_svg]:!size-6"
           />
         </div>
-        <p className="mt-2 text-[14px] leading-[1.5] text-muted">
-          {translate(locale, "A clear view of what's ahead, with a little space to breathe between.")}
-        </p>
 
         <section
           aria-label={translate(locale, "Today's overview")}
