@@ -10,7 +10,10 @@ export const communicationPreferencesSchema = z.object({
 
 export const customerInputSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(7).max(24),
+  phone: z.string().trim().max(24).refine(
+    (value) => value === "" || value.replace(/\D/g, "").length >= 7,
+    "Enter a phone number with at least seven digits.",
+  ).optional(),
   email: z.union([z.string().trim().email().max(254), z.literal("")]).optional(),
   notes: z.string().trim().max(2000).optional(),
   communicationPreferences: communicationPreferencesSchema.partial().optional(),

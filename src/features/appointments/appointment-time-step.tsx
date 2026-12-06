@@ -1,0 +1,194 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLanguage } from "@/features/i18n/language-provider";
+import { translate } from "@/lib/i18n/messages";
+import { addCalendarDays, fetchAppointmentAvailability, formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
+import type {
+  AppointmentAvailability,
+  AppointmentProfessionalOption,
+} from "@/features/appointments/appointment-flow.types";
+
+function minutes(value: string) {
+  const [hours, mins] = value.split(":").map(Number);
+  return hours * 60 + mins;
+}
+
+export function AppointmentTimeStep({
+  tenantId,
+  date,
+  professionalId,
+  professionals,
+  serviceIds,
+  selectedTime,
+  availabilityEpoch,
+  onProfessionalChange,
+  onTimeChange,
+  onCanContinue,
+}: {
+  tenantId: string;
+  date: string;
+  professionalId: string;
+  professionals: AppointmentProfessionalOption[];
+  serviceIds: string[];
+  selectedTime: string;
+  availabilityEpoch: number;
+  onProfessionalChange: (professionalId: string) => void;
+  onTimeChange: (date: string, time: string) => void;
+  onCanContinue: (canContinue: boolean) => void;
+}) {
+  const { locale } = useLanguage();
+  const t = useCallback((text: string) => translate(locale, text), [locale]);
+  const [availabilityState, setAvailabilityState] = useState<{
+    key: string;
+    value: AppointmentAvailability | null;
+    error: string;
+  } | null>(null);
+  const compatibleProfessionals = useMemo(
+    () => professionals.filter((professional) =>
+      serviceIds.every((serviceId) => professional.serviceIds.includes(serviceId)),
+    ),
+    [professionals, serviceIds],
+  );
+  const endDate = addCalendarDays(date, 30);
+  const requestKey = `${tenantId}:${date}:${endDate}:${professionalId}:${serviceIds.join(",")}:${availabilityEpoch}`;
+  const loading = availabilityState?.key !== requestKey;
+  const availability = availabilityState?.key === requestKey ? availabilityState.value : null;
+  const error = availabilityState?.key === requestKey ? availabilityState.error : "";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchAppointmentAvailability(
+      tenantId,
+      {
+        startDate: date,
+        endDate,
+        ...(professionalId ? { professionalId } : {}),
+        ...(professionalId && serviceIds.length ? { serviceIds } : {}),
+      },
+      controller.signal,
+    )
+      .then((result) => {
+        setAvailabilityState({ key: requestKey, value: result, error: "" });
+        if (!professionalId && result.defaultProfessionalId) {
+          onProfessionalChange(result.defaultProfessionalId);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setAvailabilityState({
+            key: requestKey,
+            value: null,
+            error: cause instanceof Error ? t(cause.message) : t("Availability could not be loaded."),
+          });
+        }
+      })
+    return () => controller.abort();
+  }, [tenantId, date, endDate, professionalId, serviceIds, availabilityEpoch, onProfessionalChange, requestKey, t]);
+
+  const day = availability?.days.find((item) => item.date === date);
+  const morning = day?.availableTimes.filter((time) => minutes(time) < 12 * 60) ?? [];
+  const afternoon = day?.availableTimes.filter((time) => minutes(time) >= 12 * 60) ?? [];
+  const nextSlot = availability?.days
+    .flatMap((availableDay) => availableDay.availableTimes.map((time) => ({ date: availableDay.date, time })))
+    .find((slot) => slot.date > date || slot.time > (selectedTime || "00:00"));
+  const canContinue =
+    !loading &&
+    !error &&
+    Boolean(professionalId) &&
+    Boolean(selectedTime) &&
+    Boolean(day?.availableTimes.includes(selectedTime));
+
+  useEffect(() => onCanContinue(canContinue), [canContinue, onCanContinue]);
+
+  function renderSlots(times: string[]) {
+    if (loading || !professionalId) return null;
+    if (!times.length) return <p className="text-sm text-muted">{t("No free times in this period.")}</p>;
+    return (
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {times.map((time) => (
+          <button
+            aria-pressed={selectedTime === time && date === day?.date}
+            className={`min-h-12 rounded-xl border px-3 text-sm font-medium transition ${
+              selectedTime === time && date === day?.date
+                ? "border-brand bg-brand text-white"
+                : "border-transparent bg-white text-ink hover:border-brand/40"
+            }`}
+            key={time}
+            onClick={() => onTimeChange(date, time)}
+            type="button"
+          >
+            {time}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <section aria-labelledby="appointment-time-title" className="grid gap-5">
+      <div>
+        <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-time-title">{t("What time?")}</h2>
+        <p className="mt-1 text-sm text-muted">{formatCalendarDate(date, locale, { dateStyle: "full" })}</p>
+      </div>
+
+      <label className="grid gap-2 text-sm font-medium text-ink" htmlFor="appointment-professional">
+        {t("Professional")}
+        <select
+          className="h-12 w-full rounded-xl border border-transparent bg-white px-4 font-normal outline-none focus:border-brand"
+          id="appointment-professional"
+          onChange={(event) => onProfessionalChange(event.target.value)}
+          value={professionalId}
+        >
+          <option value="">{t("Choose a professional")}</option>
+          {compatibleProfessionals.map((professional: AppointmentProfessionalOption) => (
+            <option key={professional.id} value={professional.id}>{professional.name}</option>
+          ))}
+        </select>
+      </label>
+
+      {nextSlot && professionalId && (
+        <button
+          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-brand/15 bg-brand-soft px-4 text-left text-sm text-ink"
+          onClick={() => onTimeChange(nextSlot.date, nextSlot.time)}
+          type="button"
+        >
+          <span>
+            <span className="block font-medium">{t("Next free slot")}</span>
+            <span className="mt-0.5 block text-muted">
+              {nextSlot.date === date ? "" : `${formatCalendarDate(nextSlot.date, locale, { day: "numeric", month: "short" })} · `}
+              {nextSlot.time}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-lg">→</span>
+        </button>
+      )}
+
+      {!professionalId && (
+        <p className="rounded-xl bg-white p-3 text-sm text-muted">{t("Choose a professional to see available times.")}</p>
+      )}
+
+      <div className="grid gap-5" aria-busy={loading}>
+        <div className="grid gap-3">
+          <h3 className="text-sm font-semibold text-ink">{t("Morning")}</h3>
+          {renderSlots(morning)}
+        </div>
+        <div className="grid gap-3">
+          <h3 className="text-sm font-semibold text-ink">{t("Afternoon")}</h3>
+          {renderSlots(afternoon)}
+        </div>
+      </div>
+
+      {loading && <p aria-live="polite" className="text-sm text-muted">{t("Loading availability…")}</p>}
+      {error && <p aria-live="polite" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" role="alert">{error}</p>}
+      {!loading && !error && professionalId && day?.availableTimes.length === 0 && (
+        <p className="text-sm text-muted">{t("There are no free times on this day. Choose another date.")}</p>
+      )}
+      {!loading && !error && professionalId && day && day.availableTimes.length > 0 && selectedTime && !day.availableTimes.includes(selectedTime) && (
+        <p className="rounded-xl bg-warning-soft p-3 text-sm text-ink" role="status">
+          {t("This time is no longer available. Choose another free time.")}
+        </p>
+      )}
+    </section>
+  );
+}

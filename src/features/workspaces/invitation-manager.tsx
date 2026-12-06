@@ -18,16 +18,21 @@ type TeamMember = {
   email: string;
   role: "owner" | "staff";
   status: "active" | "revoked";
+  professionalId: string | null;
 };
+
+type Professional = { id: string; name: string };
 
 export function InvitationManager({
   tenantId,
   invitations,
   members,
+  professionals,
 }: {
   tenantId: string;
   invitations: Invitation[];
   members: TeamMember[];
+  professionals: Professional[];
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
@@ -103,6 +108,33 @@ export function InvitationManager({
     }
   }
 
+  async function assignProfessional(userId: string, professionalId: string) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/workspaces/${tenantId}/members`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, professionalId: professionalId || null }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(translate(locale, result.error ?? "Professional assignment could not be saved."));
+      }
+      setMessage(translate(locale, "Professional assignment saved."));
+      router.refresh();
+    } catch (assignmentError) {
+      setError(
+        assignmentError instanceof Error
+          ? assignmentError.message
+          : translate(locale, "Professional assignment could not be saved."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(inviteUrl);
@@ -168,6 +200,24 @@ export function InvitationManager({
                 </p>
                 <p className="mt-1 text-[11px] capitalize text-muted">{translate(locale, member.role)} · {translate(locale, member.status)}</p>
               </div>
+              <label className="grid gap-1 text-[10px] font-medium text-muted">
+                {translate(locale, "Professional")}
+                <select
+                  aria-label={`${translate(locale, "Professional")} · ${member.displayName || member.email || translate(locale, "Team member")}`}
+                  className="min-h-10 rounded-lg border border-line bg-white px-3 text-xs text-ink"
+                  disabled={busy || member.status !== "active"}
+                  onChange={(event) => void assignProfessional(member.userId, event.target.value)}
+                  value={member.professionalId ?? ""}
+                >
+                  <option value="">{translate(locale, "No professional assigned")}</option>
+                  {member.professionalId && !professionals.some((professional) => professional.id === member.professionalId) && (
+                    <option disabled value={member.professionalId}>{translate(locale, "Inactive professional assignment")}</option>
+                  )}
+                  {professionals.map((professional) => (
+                    <option key={professional.id} value={professional.id}>{professional.name}</option>
+                  ))}
+                </select>
+              </label>
               {member.role === "staff" && member.status === "active" && (
                 <button className="text-xs font-medium text-muted hover:text-red-700 disabled:opacity-60" disabled={busy} onClick={() => void revokeMember(member.userId)} type="button">{translate(locale, "Revoke access")}</button>
               )}

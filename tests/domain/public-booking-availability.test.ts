@@ -33,6 +33,20 @@ describe("public booking availability domain", () => {
     expect(times).toEqual(["09:10", "09:25", "09:40", "09:55", "10:10", "10:25"]);
   });
 
+  it("supports a 30-minute grid for workspace appointment creation", () => {
+    const times = getAvailableStartTimes({
+      date: "2026-01-05",
+      timeZone: "UTC",
+      operatingHours: weekdayHours("09:10", "11:00"),
+      durationMinutes: 30,
+      appointments: [],
+      gridMinutes: 30,
+      now: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    expect(times).toEqual(["09:10", "09:40", "10:10"]);
+  });
+
   it("removes starts whose service intervals overlap an existing appointment", () => {
     const times = getAvailableStartTimes({
       date: "2026-01-05",

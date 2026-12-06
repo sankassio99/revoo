@@ -23,6 +23,7 @@ export function getAvailableStartTimes(input: {
   operatingHours: Record<string, Hours>;
   durationMinutes: number;
   appointments: AppointmentInterval[];
+  gridMinutes?: number;
   professionalServiceIds?: string[];
   selectedServiceIds?: string[];
   now?: Date;
@@ -40,12 +41,14 @@ export function getAvailableStartTimes(input: {
   const opening = localMinute(hours?.open);
   const closing = localMinute(hours?.close);
   if (hours?.closed === true || opening === null || closing === null || opening >= closing) return [];
+  const gridMinutes = input.gridMinutes ?? 15;
+  if (!Number.isSafeInteger(gridMinutes) || gridMinutes <= 0) return [];
 
   const now = input.now ?? new Date();
   const localNoon = localDateTimeToUtc(`${input.date}T12:00`, input.timeZone);
   const bounds = getLocalDayBounds(localNoon, input.timeZone);
   const available: string[] = [];
-  for (let startMinute = opening; startMinute + input.durationMinutes <= closing; startMinute += 15) {
+  for (let startMinute = opening; startMinute + input.durationMinutes <= closing; startMinute += gridMinutes) {
     const hour = String(Math.floor(startMinute / 60)).padStart(2, "0");
     const minute = String(startMinute % 60).padStart(2, "0");
     const localStart = `${input.date}T${hour}:${minute}`;

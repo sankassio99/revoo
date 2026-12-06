@@ -1,0 +1,254 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { IconClock, IconSearch, IconUserPlus } from "@tabler/icons-react";
+import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/features/i18n/language-provider";
+import { translate } from "@/lib/i18n/messages";
+import { maskPhone } from "@/features/appointments/appointment-flow.utils";
+import { formatDate } from "@/lib/i18n/format";
+import type { AppointmentFlowClient } from "@/features/appointments/appointment-flow.types";
+
+type CustomerResult = Omit<AppointmentFlowClient, "isNewlyCreated">;
+type HistoryItem = {
+  id: string;
+  status: string;
+  startAtUtc: string | null;
+  serviceName: string;
+  serviceIds: string[];
+  professionalId: string | null;
+};
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toLocaleUpperCase())
+    .join("");
+}
+
+export function AppointmentClientStep({
+  tenantId,
+  timeZone,
+  client,
+  onSelectClient,
+  onRepeatBooking,
+  onCanContinue,
+}: {
+  tenantId: string;
+  timeZone: string;
+  client: AppointmentFlowClient | null;
+  onSelectClient: (client: AppointmentFlowClient) => void;
+  onRepeatBooking: (booking: { serviceIds: string[]; professionalId: string | null }) => void;
+  onCanContinue: (canContinue: boolean) => void;
+}) {
+  const { locale } = useLanguage();
+  const t = useCallback((text: string) => translate(locale, text), [locale]);
+  const [query, setQuery] = useState("");
+  const [customers, setCustomers] = useState<CustomerResult[]>([]);
+  const [historyState, setHistoryState] = useState<{ customerId: string; items: HistoryItem[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
+  const [duplicateNotice, setDuplicateNotice] = useState("");
+  const trimmedQuery = query.trim();
+  const clientId = client?.id ?? null;
+  const history = useMemo(
+    () => historyState?.customerId === clientId ? historyState.items : [],
+    [clientId, historyState],
+  );
+  const latestCompletedBooking = useMemo(
+    () => history.find((item) => item.status === "Completed" && item.serviceIds.length > 0),
+    [history],
+  );
+
+  useEffect(() => onCanContinue(Boolean(client)), [client, onCanContinue]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError("");
+      const params = trimmedQuery
+        ? `?q=${encodeURIComponent(trimmedQuery)}`
+        : "?recent=1";
+      void fetch(`/api/workspaces/${encodeURIComponent(tenantId)}/customers${params}`, {
+        signal: controller.signal,
+      })
+        .then(async (response) => {
+          const result = await response.json() as { customers?: CustomerResult[]; error?: string };
+          if (!response.ok) throw new Error(result.error ?? "Customers could not be loaded.");
+          setCustomers(result.customers ?? []);
+        })
+        .catch((cause: unknown) => {
+          if (!controller.signal.aborted) {
+            setError(cause instanceof Error ? t(cause.message) : t("Customers could not be loaded."));
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, trimmedQuery ? 220 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [tenantId, trimmedQuery, t]);
+
+  useEffect(() => {
+    if (!clientId) return;
+    const controller = new AbortController();
+    void fetch(
+      `/api/workspaces/${encodeURIComponent(tenantId)}/customers/${encodeURIComponent(clientId)}`,
+      { signal: controller.signal },
+    )
+      .then(async (response) => {
+        const result = await response.json() as { appointments?: HistoryItem[]; error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Customer appointments could not be loaded.");
+        setHistoryState({ customerId: clientId, items: result.appointments ?? [] });
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? t(cause.message) : t("Customer appointments could not be loaded."));
+        }
+      });
+    return () => controller.abort();
+  }, [clientId, tenantId, t]);
+
+  async function createClient() {
+    if (trimmedQuery.length < 2) return;
+    setCreating(true);
+    setError("");
+    setDuplicateNotice("");
+    try {
+      const response = await fetch(`/api/workspaces/${encodeURIComponent(tenantId)}/customers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmedQuery, phone: "" }),
+      });
+      const result = await response.json() as { id?: string; possibleDuplicate?: boolean; error?: string };
+      if (!response.ok || !result.id) throw new Error(result.error ?? "Customer could not be saved.");
+      const created: AppointmentFlowClient = {
+        id: result.id,
+        name: trimmedQuery,
+        phone: "",
+        lastVisitAt: null,
+        isNewlyCreated: true,
+      };
+      onSelectClient(created);
+      if (result.possibleDuplicate) setDuplicateNotice(t("A customer with a similar name already exists. Please make sure this is a new client."));
+    } catch (cause) {
+      setError(cause instanceof Error ? t(cause.message) : t("Customer could not be saved."));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="appointment-client-title" className="grid gap-5">
+      <div>
+        <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-client-title">{t("Who is it for?")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("Search by name or phone number.")}</p>
+      </div>
+      <label className="relative block" htmlFor="appointment-customer-search">
+        <span className="sr-only">{t("Search by name or phone")}</span>
+        <IconSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={18} />
+        <Input
+          autoComplete="off"
+          className="h-12 rounded-xl border-0 bg-white pl-11"
+          id="appointment-customer-search"
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setCustomers([]);
+            setLoading(true);
+            setError("");
+          }}
+          placeholder={t("Search name or phone")}
+          type="search"
+          value={query}
+        />
+      </label>
+
+      <div className="grid gap-2" aria-busy={loading}>
+        {!trimmedQuery && <h3 className="text-sm font-semibold text-ink">{t("Recent clients")}</h3>}
+        {customers.map((customer) => {
+          const isSelected = client?.id === customer.id;
+          return (
+            <button
+              aria-pressed={isSelected}
+              className={`flex min-h-[68px] items-center gap-3 rounded-2xl border px-3 py-2 text-left transition ${
+                isSelected ? "border-brand bg-brand-soft" : "border-transparent bg-white hover:border-line"
+              }`}
+              key={customer.id}
+              onClick={() => {
+                setDuplicateNotice("");
+                setError("");
+                onSelectClient({ ...customer, isNewlyCreated: false });
+              }}
+              type="button"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#efe6dc] text-xs font-semibold text-ink">
+                {initials(customer.name)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-ink">{customer.name}</span>
+                <span className="mt-0.5 block truncate text-xs text-muted">
+                  {customer.phone ? maskPhone(customer.phone) : t("No phone on file")}
+                  {customer.lastVisitAt && (
+                    <> · {t("Last visit")} {formatDate(new Date(customer.lastVisitAt), locale, { timeZone, day: "numeric", month: "short" })}</>
+                  )}
+                </span>
+              </span>
+              {isSelected && <span aria-hidden="true" className="text-brand">✓</span>}
+            </button>
+          );
+        })}
+        {!loading && !customers.length && trimmedQuery && (
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-muted">{t("No client matches this search.")}</p>
+        )}
+      </div>
+
+      {client && latestCompletedBooking && (
+        <button
+          className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left"
+          onClick={() => onRepeatBooking({
+            serviceIds: latestCompletedBooking.serviceIds,
+            professionalId: latestCompletedBooking.professionalId,
+          })}
+          type="button"
+        >
+          <IconClock aria-hidden="true" className="text-brand" size={20} />
+          <span>
+            <span className="block text-sm font-medium text-ink">{t("Repeat last service")}</span>
+            <span className="mt-0.5 block text-xs text-muted">{latestCompletedBooking.serviceName}</span>
+          </span>
+          <span aria-hidden="true" className="ml-auto">→</span>
+        </button>
+      )}
+
+      {trimmedQuery.length >= 2 && (
+        <div className="grid gap-2">
+          {customers.length > 0 && <p className="text-xs text-muted">{t("Not one of these?")}</p>}
+          <button
+            className="flex min-h-12 items-center gap-3 rounded-xl border border-dashed border-line bg-white px-4 text-left text-sm text-ink disabled:opacity-60"
+            disabled={creating}
+            onClick={() => void createClient()}
+            type="button"
+          >
+            <IconUserPlus aria-hidden="true" className="text-brand" size={18} />
+            <span>
+              {t("Create new client")} “{trimmedQuery}”
+              {creating && <span className="ml-2 text-muted">{t("Creating…")}</span>}
+            </span>
+          </button>
+          <p className="text-xs text-muted">{t("You can add their phone number after booking.")}</p>
+        </div>
+      )}
+
+      {loading && <p aria-live="polite" className="text-sm text-muted">{t("Searching…")}</p>}
+      {duplicateNotice && <p className="rounded-xl bg-warning-soft p-3 text-sm text-ink" role="status">{duplicateNotice}</p>}
+      {error && <p aria-live="polite" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" role="alert">{error}</p>}
+    </section>
+  );
+}

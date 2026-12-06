@@ -10,9 +10,12 @@ import {
 } from "@/features/customers/customer.schema";
 
 describe("customer validation and search", () => {
-  it("requires a usable name and phone while allowing email to be omitted", () => {
+  it("requires a usable name while allowing a phone to be added later", () => {
     expect(customerInputSchema.safeParse({ name: "Sam Lee", phone: "+1 555 222 3333" }).success).toBe(true);
-    expect(customerInputSchema.safeParse({ name: "S", phone: "5551234" }).success).toBe(false);
+    expect(customerInputSchema.safeParse({ name: "Sam Lee" }).success).toBe(true);
+    expect(customerInputSchema.safeParse({ name: "Sam Lee", phone: "" }).success).toBe(true);
+    expect(customerInputSchema.safeParse({ name: "Sam Lee", phone: "555123" }).success).toBe(false);
+    expect(customerInputSchema.safeParse({ name: "S" }).success).toBe(false);
   });
 
   it("creates name and phone prefixes for workspace-scoped matching", () => {
@@ -25,14 +28,24 @@ describe("customer validation and search", () => {
 
 describe("appointment validation", () => {
   it("requires all workspace record references and a local start time", () => {
-    expect(
-      appointmentInputSchema.safeParse({
-        customerId: "customer",
-        serviceIds: ["service"],
-        professionalId: "professional",
-        localStart: "2026-01-05T09:30",
-      }).success,
-    ).toBe(true);
+    const parsed = appointmentInputSchema.safeParse({
+      customerId: "customer",
+      serviceIds: ["service"],
+      professionalId: "professional",
+      localStart: "2026-01-05T09:30",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.sendReminder).toBe(true);
+  });
+
+  it("accepts an explicit reminder preference", () => {
+    expect(appointmentInputSchema.parse({
+      customerId: "customer",
+      serviceIds: ["service"],
+      professionalId: "professional",
+      localStart: "2026-01-05T09:30",
+      sendReminder: false,
+    }).sendReminder).toBe(false);
   });
 
   it("allows only supported appointment state transitions", () => {

@@ -188,6 +188,7 @@ export async function createAppointment(
       serviceId: serviceIds[0],
       serviceIds,
       professionalId: parsed.data.professionalId,
+      sendReminder: parsed.data.sendReminder,
       startAtUtc: Timestamp.fromDate(slot.startAt),
       endAtUtc: Timestamp.fromDate(slot.endAt),
       timeZoneAtBooking: timeZone,

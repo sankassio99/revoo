@@ -125,4 +125,17 @@ describe("appointment schedule guard", () => {
       priceMinorUnits: 5000,
     });
   });
+
+  it("persists the selected reminder preference without sending a message", async () => {
+    const appointment = await createAppointment(user, tenantId, {
+      customerId: "customer-test",
+      serviceIds: ["service-test"],
+      professionalId: "professional-test",
+      localStart: "2026-01-05T09:00",
+      sendReminder: false,
+    });
+
+    const saved = await adminDb.doc(`tenants/${tenantId}/appointments/${appointment.id}`).get();
+    expect(saved.get("sendReminder")).toBe(false);
+  });
 });

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { createCustomer, listCustomers } from "@/features/customers/customer.service";
+import {
+  createCustomer,
+  listCustomers,
+  listRecentCustomers,
+} from "@/features/customers/customer.service";
 import { logger } from "@/lib/observability/logger";
 
 type RouteContext = { params: Promise<{ tenantId: string }> };
@@ -14,7 +18,10 @@ export async function GET(request: Request, { params }: RouteContext) {
   const { tenantId } = await params;
   const search = new URL(request.url).searchParams.get("q") ?? "";
   try {
-    const customers = await listCustomers(user, tenantId, search);
+    const recent = new URL(request.url).searchParams.get("recent") === "1";
+    const customers = recent
+      ? await listRecentCustomers(user, tenantId)
+      : await listCustomers(user, tenantId, search);
     return NextResponse.json({ customers });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown failure";

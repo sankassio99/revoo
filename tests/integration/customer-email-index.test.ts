@@ -1,8 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import {
   archiveCustomer,
   createCustomer,
+  listCustomers,
   updateCustomer,
 } from "@/features/customers/customer.service";
 import { backfillCustomerEmailIndex } from "../../scripts/backfill-customer-email-index";
@@ -70,6 +72,30 @@ describe("customer email index maintenance", () => {
     });
 
     expect(await customerIndexRows()).toHaveLength(0);
+  });
+
+  it("supports name-only clients, avoids empty-phone duplicates, and returns last visit", async () => {
+    const first = await createCustomer(staff, tenantId, { name: "Name Only" });
+    const second = await createCustomer(staff, tenantId, { name: "Another Name" });
+    expect(second.possibleDuplicate).toBe(false);
+
+    const lastVisitAt = new Date("2026-10-12T10:00:00.000Z");
+    await adminDb.doc(`tenants/${tenantId}/customers/${first.id}`).update({
+      lastVisitAt: Timestamp.fromDate(lastVisitAt),
+    });
+    const matches = await listCustomers(staff, tenantId, "Name Only");
+    expect(matches).toEqual([
+      expect.objectContaining({
+        id: first.id,
+        name: "Name Only",
+        phone: "",
+        lastVisitAt,
+      }),
+    ]);
+
+    await updateCustomer(staff, tenantId, first.id, { phone: "+1 555 123 4567" });
+    expect((await adminDb.doc(`tenants/${tenantId}/customers/${first.id}`).get()).get("phoneNormalized"))
+      .toBe("15551234567");
   });
 
   it("reports duplicate normalized emails and leaves an ambiguous index without choosing a customer", async () => {

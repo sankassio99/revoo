@@ -10,6 +10,7 @@ import {
 import {
   invitationActionSchema,
   invitationInputSchema,
+  memberProfessionalAssignmentSchema,
 } from "@/features/workspaces/invitation.schema";
 import { tenantIdSchema } from "@/lib/validation/common";
 
@@ -68,7 +69,49 @@ export async function listWorkspaceMembers(user: SessionUser, tenantId: string) 
       email: typeof profile?.email === "string" ? profile.email : "",
       role,
       status,
+      professionalId:
+        typeof member.get("professionalId") === "string"
+          ? member.get("professionalId") as string
+          : null,
     };
+  });
+}
+
+export async function assignWorkspaceMemberProfessional(
+  owner: SessionUser,
+  tenantId: string,
+  input: unknown,
+) {
+  await requireWorkspaceOwner(owner, tenantId);
+  const parsed = memberProfessionalAssignmentSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Provide a valid professional assignment.");
+
+  const memberRef = adminDb.doc(
+    `tenants/${tenantId}/members/${parsed.data.userId}`,
+  );
+  const professionalRef = parsed.data.professionalId
+    ? adminDb.doc(
+        `tenants/${tenantId}/professionals/${parsed.data.professionalId}`,
+      )
+    : null;
+
+  await adminDb.runTransaction(async (transaction) => {
+    const member = await transaction.get(memberRef);
+    if (!member.exists || member.get("status") !== "active") {
+      throw new Error("Active workspace member not found.");
+    }
+
+    if (professionalRef) {
+      const professional = await transaction.get(professionalRef);
+      if (!professional.exists || professional.get("status") !== "active") {
+        throw new Error("Choose an active professional in this workspace.");
+      }
+    }
+
+    transaction.update(memberRef, {
+      professionalId: parsed.data.professionalId,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   });
 }
 

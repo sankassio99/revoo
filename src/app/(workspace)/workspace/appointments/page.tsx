@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { AppointmentWeekStrip } from "@/features/appointments/appointment-week-strip";
 import { AppointmentCalendar, type CalendarAppointment } from "@/features/appointments/appointment-calendar";
-import { AppointmentForm } from "@/features/appointments/appointment-form";
+import { AppointmentCreationFlow } from "@/features/appointments/appointment-creation-flow";
 import { listAppointments } from "@/features/appointments/appointment.service";
 import { listCatalog } from "@/features/catalog/catalog.service";
-import { listCustomers } from "@/features/customers/customer.service";
 import { formatLocalDate, formatLocalTime, getLocalDateTime, getLocalDayBounds, localDateTimeToUtc } from "@/lib/domain/time";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
 import { getSessionUser } from "@/lib/auth/session";
@@ -18,7 +17,7 @@ import { translate } from "@/lib/i18n/messages";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { searchParams: Promise<{ date?: string; view?: string; new?: string }> };
+type PageProps = { searchParams: Promise<{ date?: string; start?: string; view?: string; new?: string }> };
 
 function addCalendarDays(date: string, days: number) {
   const [year, month, day] = date.split("-").map(Number);
@@ -32,12 +31,17 @@ function isCalendarDate(value: string | undefined): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function isLocalStart(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(value)) return false;
+  return isCalendarDate(value.slice(0, 10));
+}
+
 export default async function AppointmentsPage({ searchParams }: PageProps) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const { workspace } = await getCurrentWorkspace(user);
   const locale = await getRequestLocale();
-  const { date: requestedDate, view: requestedView, new: newAppointment } = await searchParams;
+  const { date: requestedDate, start: requestedStart, view: requestedView, new: newAppointment } = await searchParams;
 
   if (!workspace) {
     return (
@@ -52,6 +56,33 @@ export default async function AppointmentsPage({ searchParams }: PageProps) {
   const today = getLocalDateTime(new Date(), workspace.timeZone).slice(0, 10);
   const date = isCalendarDate(requestedDate) ? requestedDate : today;
   const view = requestedView === "week" ? "week" : "day";
+  if (newAppointment === "1") {
+    const flowDate = isLocalStart(requestedStart) ? requestedStart.slice(0, 10) : date;
+    const initialDate = flowDate < today ? today : flowDate;
+    const initialLocalStart =
+      isLocalStart(requestedStart) && requestedStart.slice(0, 10) === initialDate
+        ? requestedStart
+        : null;
+    const catalog = await listCatalog(user, workspace.tenantId);
+    return (
+      <AppointmentCreationFlow
+        currency={workspace.currency}
+        initialDate={initialDate}
+        initialLocalStart={initialLocalStart}
+        professionals={catalog.professionals
+          .filter((professional) => professional.status === "active")
+          .map(({ id, name, serviceIds }) => ({ id, name, serviceIds }))}
+        returnHref={`/workspace/appointments?date=${date}&view=${view}`}
+        services={catalog.services
+          .filter((service) => service.status === "active")
+          .map(({ id, name, durationMinutes, priceMinorUnits }) => ({ id, name, durationMinutes, priceMinorUnits }))}
+        tenantId={workspace.tenantId}
+        timeZone={workspace.timeZone}
+        today={today}
+      />
+    );
+  }
+
   const selectedLocal = localDateTimeToUtc(`${date}T12:00`, workspace.timeZone);
   let rangeStart: Date;
   let rangeEnd: Date;
@@ -70,9 +101,8 @@ export default async function AppointmentsPage({ searchParams }: PageProps) {
     rangeTitle = formatLocalDate(rangeStart, workspace.timeZone, locale);
   }
 
-  const [appointments, customers, catalog] = await Promise.all([
+  const [appointments, catalog] = await Promise.all([
     listAppointments(user, workspace.tenantId, rangeStart, rangeEnd),
-    listCustomers(user, workspace.tenantId),
     listCatalog(user, workspace.tenantId),
   ]);
   const professionalsById = new Map(catalog.professionals.map((professional) => [professional.id, professional.name]));
@@ -130,17 +160,6 @@ export default async function AppointmentsPage({ searchParams }: PageProps) {
           {translate(locale, view === "day" ? "Week" : "Day")} {translate(locale, "view")}
         </Button>
       </div>
-
-      <AppointmentForm
-        customers={customers.map(({ id, name }) => ({ id, name }))}
-        defaultLocalStart={`${date}T09:00`}
-        defaultOpen={newAppointment === "1"}
-        professionals={catalog.professionals
-          .filter((professional) => professional.status === "active")
-          .map(({ id, name, serviceIds }) => ({ id, name, serviceIds }))}
-        services={catalog.services.filter((service) => service.status === "active").map(({ id, name }) => ({ id, name }))}
-        tenantId={workspace.tenantId}
-      />
 
       <section aria-label={`${translate(locale, view)} ${translate(locale, "appointment calendar")}`}       className="pt-6">        <AppointmentCalendar appointments={calendarItems} currency={workspace.currency} tenantId={workspace.tenantId} view={view} />
       </section>

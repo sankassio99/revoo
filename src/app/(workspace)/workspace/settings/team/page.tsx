@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InvitationManager } from "@/features/workspaces/invitation-manager";
 import { listInvitations, listWorkspaceMembers } from "@/features/workspaces/invitation.service";
+import { listCatalog } from "@/features/catalog/catalog.service";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRequestLocale } from "@/lib/i18n/server";
@@ -25,9 +26,10 @@ export default async function TeamSettingsPage() {
       </section>
     );
   }
-  const [invitations, members] = await Promise.all([
+  const [invitations, members, catalog] = await Promise.all([
     listInvitations(user, workspace.tenantId),
     listWorkspaceMembers(user, workspace.tenantId),
+    listCatalog(user, workspace.tenantId),
   ]);
 
   return (
@@ -39,7 +41,14 @@ export default async function TeamSettingsPage() {
         <p className="mt-2 text-sm text-muted">{workspace.name} <span className="px-1 text-line">·</span> {translate(locale, "Owners manage the workspace; staff manage customers and appointments.")}</p>
       </div>
       <div className="pt-7">
-        <InvitationManager invitations={invitations} members={members} tenantId={workspace.tenantId} />
+        <InvitationManager
+          invitations={invitations}
+          members={members}
+          professionals={catalog.professionals
+            .filter((professional) => professional.status === "active")
+            .map(({ id, name }) => ({ id, name }))}
+          tenantId={workspace.tenantId}
+        />
       </div>
     </div>
   );

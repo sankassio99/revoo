@@ -17,6 +17,7 @@ export type CustomerRecord = {
   id: string;
   name: string;
   phone: string;
+  lastVisitAt: Date | null;
   email: string | null;
   notes: string;
   communicationPreferences: CommunicationPreferences;
@@ -27,6 +28,12 @@ function toCustomerRecord(id: string, value: FirebaseFirestore.DocumentData): Cu
     id,
     name: typeof value.name === "string" ? value.name : "Unnamed customer",
     phone: typeof value.phone === "string" ? value.phone : "",
+    lastVisitAt:
+      value.lastVisitAt instanceof Timestamp
+        ? value.lastVisitAt.toDate()
+        : value.lastVisitAt instanceof Date
+          ? value.lastVisitAt
+          : null,
     email: typeof value.email === "string" ? value.email : null,
     notes: typeof value.notes === "string" ? value.notes : "",
     communicationPreferences: {
@@ -95,6 +102,23 @@ export async function listCustomers(
     .map((customer) => toCustomerRecord(customer.id, customer.data()));
 }
 
+export async function listRecentCustomers(
+  user: SessionUser,
+  tenantId: string,
+  limit = 6,
+) {
+  await requireWorkspaceMember(user, tenantId);
+  const snapshot = await adminDb
+    .collection(`tenants/${tenantId}/customers`)
+    .where("isArchived", "==", false)
+    .orderBy("lastVisitAt", "desc")
+    .limit(limit)
+    .get();
+  return snapshot.docs.map((customer) =>
+    toCustomerRecord(customer.id, customer.data()),
+  );
+}
+
 export async function createCustomer(
   user: SessionUser,
   tenantId: string,
@@ -107,19 +131,21 @@ export async function createCustomer(
   }
 
   const name = parsed.data.name;
-  const phone = parsed.data.phone;
+  const phone = parsed.data.phone ?? "";
   const nameNormalized = normalizeCustomerSearch(name);
   const phoneNormalized = phone.replace(/\D/g, "");
-  if (phoneNormalized.length < 7) {
+  if (phoneNormalized && phoneNormalized.length < 7) {
     throw new Error("Enter a phone number with at least seven digits.");
   }
 
   const customers = adminDb.collection(`tenants/${tenantId}/customers`);
   const [sameName, samePhone] = await Promise.all([
     customers.where("nameNormalized", "==", nameNormalized).get(),
-    customers.where("phoneNormalized", "==", phoneNormalized).get(),
+    phoneNormalized
+      ? customers.where("phoneNormalized", "==", phoneNormalized).get()
+      : Promise.resolve(null),
   ]);
-  const possibleDuplicate = [...sameName.docs, ...samePhone.docs].some(
+  const possibleDuplicate = [...sameName.docs, ...(samePhone?.docs ?? [])].some(
     (customer) =>
       customer.get("isArchived") !== true &&
       customer.get("archivedAt") === undefined,
@@ -190,16 +216,18 @@ export async function updateCustomer(
   const phone = parsed.data.phone ?? String(existing.get("phone") ?? "");
   const nameNormalized = normalizeCustomerSearch(name);
   const phoneNormalized = phone.replace(/\D/g, "");
-  if (phoneNormalized.length < 7) {
+  if (phoneNormalized && phoneNormalized.length < 7) {
     throw new Error("Enter a phone number with at least seven digits.");
   }
 
   const customers = adminDb.collection(`tenants/${tenantId}/customers`);
   const [sameName, samePhone] = await Promise.all([
     customers.where("nameNormalized", "==", nameNormalized).get(),
-    customers.where("phoneNormalized", "==", phoneNormalized).get(),
+    phoneNormalized
+      ? customers.where("phoneNormalized", "==", phoneNormalized).get()
+      : Promise.resolve(null),
   ]);
-  const possibleDuplicate = [...sameName.docs, ...samePhone.docs].some(
+  const possibleDuplicate = [...sameName.docs, ...(samePhone?.docs ?? [])].some(
     (candidate) =>
       candidate.id !== customerId &&
       candidate.get("isArchived") !== true &&
@@ -330,6 +358,10 @@ export async function getCustomerAppointmentHistory(
         typeof data.serviceSnapshot?.name === "string"
           ? data.serviceSnapshot.name
           : "Appointment",
+      serviceIds: Array.isArray(data.serviceIds)
+        ? data.serviceIds.filter((id: unknown): id is string => typeof id === "string")
+        : typeof data.serviceId === "string" ? [data.serviceId] : [],
+      professionalId: typeof data.professionalId === "string" ? data.professionalId : null,
     };
   });
 }

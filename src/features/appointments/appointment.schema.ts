@@ -15,6 +15,7 @@ export const appointmentInputSchema = z.object({
   serviceIds: z.array(recordIdSchema).min(1).max(20),
   professionalId: recordIdSchema,
   localStart: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+  sendReminder: z.boolean().default(true),
 });
 
 export const appointmentActionSchema = z.discriminatedUnion("action", [

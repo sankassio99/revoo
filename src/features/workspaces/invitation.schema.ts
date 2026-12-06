@@ -8,3 +8,8 @@ export const invitationActionSchema = z.object({
   action: z.literal("revoke"),
   invitationId: z.string().regex(/^[a-f0-9]{64}$/),
 });
+
+export const memberProfessionalAssignmentSchema = z.object({
+  userId: z.string().min(1).max(128),
+  professionalId: z.string().min(1).max(128).nullable(),
+}).strict();
