@@ -57,7 +57,7 @@ export function AppointmentConfirmStep({
   const endTime = wallTimeAfter(time, durationMinutes);
   const rows = [
     { label: "Client", value: client.name, step: "client" as const, icon: <IconUser aria-hidden="true" size={18} />, color: "bg-[#f0e5d8] text-ink" },
-    { label: "Service", value: selectedServices.map((service) => service.name).join(", "), step: "service" as const, icon: <IconScissors aria-hidden="true" size={18} />, color: "bg-brand-soft text-brand" },
+    { label: "Service", value: `${selectedServices.map((service) => service.name).join(", ")} · ${durationMinutes} ${t("min")}`, step: "service" as const, icon: <IconScissors aria-hidden="true" size={18} />, color: "bg-brand-soft text-brand" },
     { label: "Professional", value: professional.name, step: "time" as const, icon: <IconUser aria-hidden="true" size={18} />, color: "bg-[#e8f2b5] text-ink" },
   ];
 
@@ -69,14 +69,16 @@ export function AppointmentConfirmStep({
       </div>
 
       <div className="rounded-3xl bg-ink p-5 text-white sm:p-6">
-        <div className="flex items-center justify-between gap-3">
+        <div>
           <span className="rounded-full bg-[#e8f2b5] px-3 py-1 text-[11px] font-semibold capitalize text-ink">
             {date === today ? `${t("Today")} · ` : ""}{dateLabel}
           </span>
-          <span className="shrink-0 text-lg font-semibold">{formatCurrency(priceMinorUnits / 100, currency, locale)}</span>
         </div>
-        <p className="mt-4 text-3xl font-semibold tracking-[-0.04em]">{time}–{endTime}</p>
-        <p className="mt-1 text-xs text-white/65">{durationMinutes} {t("min")}</p>
+        <p className="mt-4 text-3xl font-semibold tracking-[-0.04em]">{time} {t("to")} {endTime}</p>
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/15 pt-4">
+          <span className="text-sm text-white/70">{t("Total")}</span>
+          <span className="text-xl font-semibold">{formatCurrency(priceMinorUnits / 100, currency, locale)}</span>
+        </div>
       </div>
 
       <div className="grid gap-2">
