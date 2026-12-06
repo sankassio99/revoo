@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import {
   archiveCustomer,
   createCustomer,
+  listCustomerPage,
   listCustomers,
   updateCustomer,
 } from "@/features/customers/customer.service";
@@ -96,6 +97,31 @@ describe("customer email index maintenance", () => {
     await updateCustomer(staff, tenantId, first.id, { phone: "+1 555 123 4567" });
     expect((await adminDb.doc(`tenants/${tenantId}/customers/${first.id}`).get()).get("phoneNormalized"))
       .toBe("15551234567");
+  });
+
+  it("paginates through all active clients without duplicates", async () => {
+    const customers = adminDb.collection(`tenants/${tenantId}/customers`);
+    const batch = adminDb.batch();
+    for (let index = 0; index < 25; index += 1) {
+      batch.set(customers.doc(`client-${String(index).padStart(2, "0")}`), {
+        name: "Repeated name",
+        isArchived: index === 24,
+        phone: "",
+      });
+    }
+    await batch.commit();
+
+    const firstPage = await listCustomerPage(staff, tenantId);
+    expect(firstPage.customers).toHaveLength(20);
+    expect(firstPage.nextCursor).not.toBeNull();
+
+    const secondPage = await listCustomerPage(staff, tenantId, firstPage.nextCursor ?? undefined);
+    const allCustomers = [...firstPage.customers, ...secondPage.customers];
+    expect(secondPage.customers).toHaveLength(4);
+    expect(secondPage.nextCursor).toBeNull();
+    expect(allCustomers.map((customer) => customer.id)).toEqual(
+      Array.from({ length: 24 }, (_, index) => `client-${String(index).padStart(2, "0")}`),
+    );
   });
 
   it("reports duplicate normalized emails and leaves an ambiguous index without choosing a customer", async () => {

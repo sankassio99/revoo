@@ -10,6 +10,12 @@ import { formatDate } from "@/lib/i18n/format";
 import type { AppointmentFlowClient } from "@/features/appointments/appointment-flow.types";
 
 type CustomerResult = Omit<AppointmentFlowClient, "isNewlyCreated">;
+type CustomerPageCursor = { name: string; id: string };
+type CustomerPageResponse = {
+  customers?: CustomerResult[];
+  nextCursor?: CustomerPageCursor | null;
+  error?: string;
+};
 type HistoryItem = {
   id: string;
   status: string;
@@ -49,6 +55,8 @@ export function AppointmentClientStep({
   const [customers, setCustomers] = useState<CustomerResult[]>([]);
   const [historyState, setHistoryState] = useState<{ customerId: string; items: HistoryItem[] } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<CustomerPageCursor | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [duplicateNotice, setDuplicateNotice] = useState("");
@@ -70,16 +78,17 @@ export function AppointmentClientStep({
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError("");
-      const params = trimmedQuery
-        ? `?q=${encodeURIComponent(trimmedQuery)}`
-        : "?recent=1";
-      void fetch(`/api/workspaces/${encodeURIComponent(tenantId)}/customers${params}`, {
+      const params = new URLSearchParams();
+      if (trimmedQuery) params.set("q", trimmedQuery);
+      const queryString = params.toString();
+      void fetch(`/api/workspaces/${encodeURIComponent(tenantId)}/customers${queryString ? `?${queryString}` : ""}`, {
         signal: controller.signal,
       })
         .then(async (response) => {
-          const result = await response.json() as { customers?: CustomerResult[]; error?: string };
+          const result = await response.json() as CustomerPageResponse;
           if (!response.ok) throw new Error(result.error ?? "Customers could not be loaded.");
           setCustomers(result.customers ?? []);
+          setNextCursor(result.nextCursor ?? null);
         })
         .catch((cause: unknown) => {
           if (!controller.signal.aborted) {
@@ -115,6 +124,29 @@ export function AppointmentClientStep({
       });
     return () => controller.abort();
   }, [clientId, tenantId, t]);
+
+  async function loadMoreCustomers() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({
+        cursorName: nextCursor.name,
+        cursorId: nextCursor.id,
+      });
+      const response = await fetch(
+        `/api/workspaces/${encodeURIComponent(tenantId)}/customers?${params}`,
+      );
+      const result = await response.json() as CustomerPageResponse;
+      if (!response.ok) throw new Error(result.error ?? "Customers could not be loaded.");
+      setCustomers((current) => [...current, ...(result.customers ?? [])]);
+      setNextCursor(result.nextCursor ?? null);
+    } catch (cause) {
+      setError(cause instanceof Error ? t(cause.message) : t("Customers could not be loaded."));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function createClient() {
     if (trimmedQuery.length < 2) return;
@@ -161,6 +193,7 @@ export function AppointmentClientStep({
           onChange={(event) => {
             setQuery(event.target.value);
             setCustomers([]);
+            setNextCursor(null);
             setLoading(true);
             setError("");
           }}
@@ -170,8 +203,8 @@ export function AppointmentClientStep({
         />
       </label>
 
-      <div className="grid gap-2" aria-busy={loading}>
-        {!trimmedQuery && <h3 className="text-sm font-semibold text-ink">{t("Recent clients")}</h3>}
+      <div className="grid gap-2" aria-busy={loading || loadingMore}>
+        {!trimmedQuery && <h3 className="text-sm font-semibold text-ink">{t("All clients")}</h3>}
         {trimmedQuery && customers.length > 0 && (
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">{t("Matching clients")}</h3>
         )}
@@ -211,6 +244,19 @@ export function AppointmentClientStep({
         })}
         {!loading && !customers.length && trimmedQuery && (
           <p className="rounded-xl bg-white px-4 py-3 text-sm text-muted">{t("No client matches this search.")}</p>
+        )}
+        {!loading && !customers.length && !trimmedQuery && (
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-muted">{t("No clients yet.")}</p>
+        )}
+        {!trimmedQuery && nextCursor && (
+          <button
+            className="min-h-10 rounded-full border border-line/70 bg-white px-4 text-sm font-medium text-ink hover:border-brand/50 disabled:opacity-60"
+            disabled={loadingMore}
+            onClick={() => void loadMoreCustomers()}
+            type="button"
+          >
+            {t(loadingMore ? "Loading clients…" : "Load more clients")}
+          </button>
         )}
       </div>
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
 import { requireWorkspaceMember } from "@/lib/auth/authorization";
@@ -22,6 +22,13 @@ export type CustomerRecord = {
   notes: string;
   communicationPreferences: CommunicationPreferences;
 };
+
+export type CustomerPageCursor = {
+  name: string;
+  id: string;
+};
+
+const customerPageSize = 20;
 
 function toCustomerRecord(id: string, value: FirebaseFirestore.DocumentData): CustomerRecord {
   return {
@@ -100,6 +107,31 @@ export async function listCustomers(
     .get();
   return snapshot.docs
     .map((customer) => toCustomerRecord(customer.id, customer.data()));
+}
+
+export async function listCustomerPage(
+  user: SessionUser,
+  tenantId: string,
+  cursor?: CustomerPageCursor,
+) {
+  await requireWorkspaceMember(user, tenantId);
+  const collection = adminDb.collection(`tenants/${tenantId}/customers`);
+  let query = collection
+    .where("isArchived", "==", false)
+    .orderBy("name")
+    .orderBy(FieldPath.documentId());
+  if (cursor) query = query.startAfter(cursor.name, cursor.id);
+
+  const snapshot = await query.limit(customerPageSize + 1).get();
+  const page = snapshot.docs.slice(0, customerPageSize);
+  const last = page.at(-1);
+  return {
+    customers: page.map((customer) => toCustomerRecord(customer.id, customer.data())),
+    nextCursor:
+      snapshot.docs.length > customerPageSize && last
+        ? { name: String(last.get("name")), id: last.id }
+        : null,
+  };
 }
 
 export async function listRecentCustomers(

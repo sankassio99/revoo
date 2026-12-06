@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   createCustomer,
+  listCustomerPage,
   listCustomers,
-  listRecentCustomers,
 } from "@/features/customers/customer.service";
 import { logger } from "@/lib/observability/logger";
 
@@ -16,13 +16,29 @@ export async function GET(request: Request, { params }: RouteContext) {
   }
 
   const { tenantId } = await params;
-  const search = new URL(request.url).searchParams.get("q") ?? "";
+  const searchParams = new URL(request.url).searchParams;
+  const search = searchParams.get("q") ?? "";
+  const cursorName = searchParams.get("cursorName");
+  const cursorId = searchParams.get("cursorId");
+  const hasCursor = searchParams.has("cursorName") || searchParams.has("cursorId");
+  if (hasCursor && (!cursorName || !cursorId)) {
+    return NextResponse.json({ error: "Customer page cursor is invalid." }, { status: 400 });
+  }
+
   try {
-    const recent = new URL(request.url).searchParams.get("recent") === "1";
-    const customers = recent
-      ? await listRecentCustomers(user, tenantId)
-      : await listCustomers(user, tenantId, search);
-    return NextResponse.json({ customers });
+    if (search) {
+      const customers = await listCustomers(user, tenantId, search);
+      return NextResponse.json({ customers, nextCursor: null });
+    }
+
+    const page = await listCustomerPage(
+      user,
+      tenantId,
+      cursorName !== null && cursorId !== null
+        ? { name: cursorName, id: cursorId }
+        : undefined,
+    );
+    return NextResponse.json(page);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown failure";
     const forbidden = message.includes("do not have access");
