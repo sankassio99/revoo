@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { AuthForm } from "@/features/auth/auth-form";
+import { LanguageSelector } from "@/features/i18n/language-selector";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
 
@@ -57,12 +58,9 @@ export default async function LoginPage({
       </section>
 
       <section className="flex min-h-[62dvh] flex-col px-5 py-6 sm:px-10 lg:min-h-[100dvh] lg:px-16 lg:py-10">
-        <Link
-          className="inline-flex w-fit items-center gap-2 text-xs text-muted transition-colors hover:text-forest"
-          href="/"
-        >
-          <ArrowLeft size={14} /> {translate(locale, "Back to home")}
-        </Link>
+        <div className="flex justify-end">
+          <LanguageSelector />
+        </div>
         <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col justify-center py-12">
           <AuthForm redirectTo={redirectTo} />
         </div>
