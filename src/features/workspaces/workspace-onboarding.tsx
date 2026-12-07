@@ -457,7 +457,6 @@ export function WorkspaceOnboarding({
                 onSaved={async () => {
                   await refreshCatalog();
                 }}
-                onboarding
                 owner
                 services={catalog.services}
                 tenantId={tenantId}

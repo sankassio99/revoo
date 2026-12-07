@@ -17,7 +17,6 @@ export function CatalogServiceSection({
   currency,
   services,
   owner,
-  onboarding = false,
   onBusyChange,
   onSaved,
 }: {
@@ -25,7 +24,6 @@ export function CatalogServiceSection({
   currency: string;
   services: ServiceItem[];
   owner: boolean;
-  onboarding?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onSaved?: (serviceName: string) => void;
 }) {
@@ -36,6 +34,16 @@ export function CatalogServiceSection({
   const [price, setPrice] = useState("");
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const activeServices = services.filter((service) => service.status === "active");
+  const durationOptions = [15, 30, 45, 60, 90];
+  const currentDuration = Number(duration);
+  if (
+    editing &&
+    Number.isInteger(currentDuration) &&
+    currentDuration > 0 &&
+    !durationOptions.includes(currentDuration)
+  ) {
+    durationOptions.push(currentDuration);
+  }
 
   async function submitService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,31 +81,22 @@ export function CatalogServiceSection({
 
   return (
     <section aria-labelledby="services-heading">
-      <div className="flex items-end justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">{translate(locale, "What you offer")}</p>
-          <h2 className="mt-2 text-xl font-medium tracking-[-0.05em] text-ink" id="services-heading">{translate(locale, "Services")}</h2>
-        </div>
+      <div className="flex items-end justify-between gap-3 pb-4">
         <span className="text-xs text-muted">
-          {formatNumber(onboarding ? activeServices.length : services.length, locale)}{" "}
-          {translate(locale, onboarding ? "active" : "total")}
+          {formatNumber(activeServices.length, locale)} {translate(locale, "active")}
         </span>
       </div>
 
       {services.length ? (
-        <ul className={onboarding ? "grid gap-3" : "divide-y divide-line"}>
+        <ul className="grid gap-3 pt-2">
           {services.map((service) => (
             <li
-              className={onboarding
-                ? "flex items-center gap-3 rounded-2xl bg-white p-4"
-                : "flex items-center gap-3 py-4"}
+              className="flex items-center gap-3 rounded-2xl bg-white p-4"
               key={service.id}
             >
-              {onboarding && (
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-                  ✂
-                </span>
-              )}
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
+                ✂
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-ink">{service.name}</p>
                 <p className="mt-1 text-xs text-muted">
@@ -105,46 +104,30 @@ export function CatalogServiceSection({
                   {formatCurrency(service.priceMinorUnits / 100, currency, locale)}
                 </p>
               </div>
-              {onboarding && (
-                <Badge variant={service.status === "active" ? "secondary" : "outline"}>
-                  {translate(locale, service.status)}
-                </Badge>
-              )}
-              {owner && onboarding && (
-                <Button
-                  aria-label={`${translate(locale, service.status === "active" ? "Deactivate" : "Activate")} ${service.name}`}
-                  disabled={busy}
-                  onClick={() => void save("PATCH", {
-                    kind: "service",
-                    id: service.id,
-                    value: { status: service.status === "active" ? "inactive" : "active" },
-                  }).then((saved) => {
-                    if (saved) onSaved?.(service.name);
-                  })}
-                  size="icon-sm"
-                  variant="ghost"
-                >
-                  <span aria-hidden="true">{service.status === "active" ? "×" : "+"}</span>
-                </Button>
-              )}
-              {!onboarding && (
-                <Badge variant={service.status === "active" ? "secondary" : "outline"}>
-                  {translate(locale, service.status)}
-                </Badge>
-              )}
-              {owner && !onboarding && (
-                <div className="flex gap-2">
-                  <button className="text-xs font-medium text-forest hover:underline" onClick={() => startEdit(service)} type="button">{translate(locale, "Edit")}</button>
-                  <button
-                    className="text-xs font-medium text-muted hover:text-forest"
+              <Badge variant={service.status === "active" ? "secondary" : "outline"}>
+                {translate(locale, service.status)}
+              </Badge>
+              {owner && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button onClick={() => startEdit(service)} size="sm" type="button" variant="ghost">
+                    {translate(locale, "Edit")}
+                  </Button>
+                  <Button
+                    aria-label={`${translate(locale, service.status === "active" ? "Deactivate" : "Activate")} ${service.name}`}
                     disabled={busy}
-                    onClick={() => void save("PATCH", { kind: "service", id: service.id, value: { status: service.status === "active" ? "inactive" : "active" } }).then((saved) => {
-                    if (saved) onSaved?.(service.name);
+                    onClick={() => void save("PATCH", {
+                      kind: "service",
+                      id: service.id,
+                      value: { status: service.status === "active" ? "inactive" : "active" },
+                    }).then((saved) => {
+                      if (saved) onSaved?.(service.name);
                     })}
+                    size="icon-sm"
                     type="button"
+                    variant="ghost"
                   >
-                    {translate(locale, service.status === "active" ? "Deactivate" : "Activate")}
-                  </button>
+                    <span aria-hidden="true">{service.status === "active" ? "×" : "+"}</span>
+                  </Button>
                 </div>
               )}
             </li>
@@ -155,13 +138,13 @@ export function CatalogServiceSection({
       )}
 
       {owner && (
-        <form className="mt-5 rounded-2xl bg-[#f0eee7] p-4" onSubmit={submitService}>
+        <form className="mt-5 rounded-sm bg-[#f0eee7] p-4" onSubmit={submitService}>
           <h3 className="mb-4 text-xs font-semibold text-ink">{translate(locale, editing ? "Edit service" : "Add a service")}</h3>
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="onboarding-service-name">{translate(locale, "Service name")}</FieldLabel>
+              <FieldLabel htmlFor="catalog-service-name">{translate(locale, "Service name")}</FieldLabel>
               <Input
-                id="onboarding-service-name"
+                id="catalog-service-name"
                 maxLength={100}
                 minLength={2}
                 onChange={(event) => setServiceName(event.target.value)}
@@ -169,7 +152,7 @@ export function CatalogServiceSection({
                 value={serviceName}
               />
             </Field>
-            {onboarding && !editing && (
+            {!editing && (
               <Field className="sm:col-span-2">
                 <p className="text-xs font-medium text-ink">{translate(locale, "Popular services")}</p>
                 <ToggleGroup
@@ -197,48 +180,35 @@ export function CatalogServiceSection({
               </Field>
             )}
             <Field className="sm:col-span-2">
-              {onboarding
-                ? <p className="text-xs font-medium text-ink">{translate(locale, "Duration in minutes")}</p>
-                : <FieldLabel htmlFor="onboarding-service-duration">{translate(locale, "Duration in minutes")}</FieldLabel>}
-              {onboarding ? (
-                <ToggleGroup
-                  aria-label={translate(locale, "Duration in minutes")}
-                  className="flex flex-wrap gap-2"
-                  multiple={false}
-                  onValueChange={(value) => {
-                    if (value[0]) setDuration(value[0]);
-                  }}
-                  value={[duration]}
-                >
-                  {[15, 30, 45, 60, 90].map((minutes) => (
-                    <ToggleGroupItem
-                      className="rounded-full bg-white px-4 text-xs data-[state=on]:bg-ink data-[state=on]:text-white"
-                      key={minutes}
-                      type="button"
-                      value={String(minutes)}
-                      variant="outline"
-                    >
-                      {formatNumber(minutes, locale)} {translate(locale, "min")}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              ) : (
-                <Input
-                  id="onboarding-service-duration"
-                  min={1}
-                  onChange={(event) => setDuration(event.target.value)}
-                  required
-                  type="number"
-                  value={duration}
-                />
-              )}
+              <p className="text-xs font-medium text-ink">{translate(locale, "Duration in minutes")}</p>
+              <ToggleGroup
+                aria-label={translate(locale, "Duration in minutes")}
+                className="flex flex-wrap gap-2"
+                multiple={false}
+                onValueChange={(value) => {
+                  if (value[0]) setDuration(value[0]);
+                }}
+                value={[duration]}
+              >
+                {durationOptions.map((minutes) => (
+                  <ToggleGroupItem
+                    className="rounded-full bg-white px-4 text-xs data-[state=on]:bg-ink data-[state=on]:text-white"
+                    key={minutes}
+                    type="button"
+                    value={String(minutes)}
+                    variant="outline"
+                  >
+                    {formatNumber(minutes, locale)} {translate(locale, "min")}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="onboarding-service-price">
+              <FieldLabel htmlFor="catalog-service-price">
                 {translate(locale, "Price")} ({currency})
               </FieldLabel>
               <Input
-                id="onboarding-service-price"
+                id="catalog-service-price"
                 min={0}
                 onChange={(event) => setPrice(event.target.value)}
                 required
@@ -249,12 +219,12 @@ export function CatalogServiceSection({
             </Field>
           </FieldGroup>
           <div className="mt-4 flex items-center gap-3">
-            <Button className={onboarding ? "w-full" : "w-fit bg-forest hover:bg-[#20483b]"} disabled={busy} leftIcon={<span aria-hidden="true">+</span>} type="submit" variant={onboarding ? "accent" : "default"}>
+            <Button className="w-full" disabled={busy} leftIcon={<span aria-hidden="true">+</span>} type="submit" variant="accent">
               {translate(locale, busy
                 ? "Saving…"
                 : editing
                   ? "Save service"
-                  : onboarding && activeServices.length > 0
+                  : activeServices.length > 0
                     ? "Add another service"
                     : "Add a service")}
             </Button>

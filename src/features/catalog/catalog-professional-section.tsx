@@ -24,7 +24,7 @@ export function CatalogProfessionalSection({
   professionals,
   currentUserName,
   owner,
-  onboarding = false,
+  onboarding = true,
   onBusyChange,
   onSaved,
 }: {
@@ -70,11 +70,7 @@ export function CatalogProfessionalSection({
 
   return (
     <section aria-labelledby="professionals-heading">
-      <div className="flex items-end justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">{translate(locale, "The people who make it happen")}</p>
-          <h2 className="mt-2 text-xl font-medium tracking-[-0.05em] text-ink" id="professionals-heading">{translate(locale, "Professionals")}</h2>
-        </div>
+      <div className="flex items-end justify-between gap-3 pb-4">
         <span className="text-xs text-muted">
           {formatNumber(onboarding
             ? professionals.filter((professional) => professional.status === "active").length
@@ -83,8 +79,7 @@ export function CatalogProfessionalSection({
         </span>
       </div>
 
-      {professionals.length ? (
-        <ul className={onboarding ? "grid gap-3" : "divide-y divide-line"}>
+        <ul className={onboarding ? "grid gap-3 pt-2" : "divide-y divide-line"}>
           {professionals.map((professional) => {
             const names = professional.serviceIds
               .map((serviceId) => services.find((service) => service.id === serviceId)?.name)
@@ -92,7 +87,7 @@ export function CatalogProfessionalSection({
             return (
               <li
                 className={onboarding
-                  ? "flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4"
+                  ? "flex items-center gap-3 rounded-2xl bg-white p-4"
                   : "flex items-center gap-3 py-4"}
                 key={professional.id}
               >
@@ -108,7 +103,7 @@ export function CatalogProfessionalSection({
                   )}
                 </div>
                 {onboarding && (
-                  <div className="flex w-full flex-wrap gap-1.5 sm:pl-[52px]">
+                  <div className="flex w-full">
                     {names.length
                       ? names.map((name) => <Badge key={name} variant="secondary">{name}</Badge>)
                       : <Badge variant="outline">{translate(locale, "No services")}</Badge>}
@@ -160,12 +155,9 @@ export function CatalogProfessionalSection({
             );
           })}
         </ul>
-      ) : (
-        <p className="rounded-2xl bg-white px-4 py-6 text-xs text-muted">{translate(locale, "Your team will appear here.")}</p>
-      )}
 
       {owner && (
-        <form className="mt-5 rounded-2xl bg-[#f0eee7] p-4" onSubmit={submitProfessional}>
+        <form className="mt-5 rounded-sm bg-[#f0eee7] p-4" onSubmit={submitProfessional}>
           <h3 className="mb-4 text-xs font-semibold text-ink">{translate(locale, editing ? "Edit professional" : "Add a professional")}</h3>
           <FieldGroup>
             <Field>
