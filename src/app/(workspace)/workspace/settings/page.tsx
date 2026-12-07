@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Globe,
   Scissors,
   Storefront,
   UserCircleCheck,
@@ -15,6 +16,8 @@ import { getSessionUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
+import { SignOutButton } from "@/features/auth/sign-out-button";
+import { getPublicBookingPath } from "@/features/workspaces/workspace-onboarding.schema";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +84,9 @@ export default async function WorkspaceSettingsPage() {
         <Link className="mt-4 inline-block text-sm text-forest underline underline-offset-4" href="/workspace/new">
           {translate(locale, "Create a workspace")}
         </Link>
+        <div className="mt-6 border-t border-line pt-4">
+          <SignOutButton className="min-h-12 rounded-full text-muted hover:bg-surface hover:text-ink" />
+        </div>
       </section>
     );
   }
@@ -128,8 +134,21 @@ export default async function WorkspaceSettingsPage() {
                 />
               </li>
             ))}
+            <li>
+              <ListRow
+                href={getPublicBookingPath(workspace.tenantId)}
+                icon={<Globe />}
+                subtitle={translate(locale, "Share your booking page or make the first booking yourself.")}
+                target="_blank"
+                title={translate(locale, "Public portal")}
+                tone="brand"
+              />
+            </li>
           </ul>
         </nav>
+        <div className="mt-5 border-t border-line pt-4">
+          <SignOutButton className="min-h-12 rounded-full text-muted hover:bg-surface hover:text-ink" />
+        </div>
       </section>
     </div>
   );
