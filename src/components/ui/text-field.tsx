@@ -20,7 +20,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(function Te
           id={inputId}
           aria-invalid={Boolean(error) || props["aria-invalid"]}
           aria-describedby={errorId ?? props["aria-describedby"]}
-          className={cn("h-6 rounded-none bg-transparent px-0 py-0 text-[15px] focus-visible:outline-none", className)}
+          className={cn("h-6 rounded-none bg-transparent px-0 py-0 text-base focus-visible:outline-none", className)}
         />
       </div>
       {error && <p id={errorId} className="mt-1 text-caption text-danger-deep">{error}</p>}

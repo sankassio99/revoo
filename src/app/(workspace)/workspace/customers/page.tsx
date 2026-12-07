@@ -35,7 +35,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
             <span className="sr-only">{translate(locale, "Search by name or phone")}</span>
             <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" size={16} />
             <input
-              className="min-h-11 w-full rounded-full border border-line bg-white pl-10 pr-4 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
+              className="min-h-11 w-full rounded-full border border-line bg-white pl-10 pr-4 text-base outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
               defaultValue={query}
               name="q"
               placeholder={translate(locale, "Search name or phone")}
