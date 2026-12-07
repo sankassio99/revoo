@@ -1,6 +1,5 @@
 import { CalendarDots } from "@phosphor-icons/react/dist/csr/CalendarDots";
 import { ChartLineUp } from "@phosphor-icons/react/dist/csr/ChartLineUp";
-import { ChatCircleDots } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
 import { GearSix } from "@phosphor-icons/react/dist/csr/GearSix";
 import { House } from "@phosphor-icons/react/dist/csr/House";
 import { Package } from "@phosphor-icons/react/dist/csr/Package";
@@ -22,27 +21,6 @@ export const navigationItems = [
     match: "exact",
   },
   {
-    type: "link",
-    href: "/workspace/customers",
-    label: "Customers",
-    icon: UsersThree,
-    match: "section",
-  },
-  {
-    type: "link",
-    href: "/workspace/follow-up",
-    label: "Follow-up",
-    icon: ChatCircleDots,
-    match: "exact",
-  },
-  {
-    type: "link",
-    href: "/workspace/reports",
-    label: "Reports",
-    icon: ChartLineUp,
-    match: "exact",
-  },
-  {
     type: "group",
     id: "settings",
     label: "Settings",
@@ -54,9 +32,15 @@ export const navigationItems = [
         icon: GearSix,
       },
       {
+        href: "/workspace/reports",
+        label: "Reports",
+        icon: ChartLineUp,
+      },
+      {
         href: "/workspace/settings/business",
         label: "Business",
         icon: GearSix,
+        ownerOnly: true,
       },
       {
         href: "/workspace/settings/catalog",
@@ -67,14 +51,22 @@ export const navigationItems = [
         href: "/workspace/settings/team",
         label: "Team",
         icon: UsersThree,
+        ownerOnly: true,
       },
     ],
   },
 ] as const;
 
 export function getNavigationItems(role: "owner" | "staff" | null) {
-  if (role !== "staff") return navigationItems;
-  return navigationItems.filter((item) => item.type === "link");
+  return navigationItems.map((item) => {
+    if (item.type !== "group") return item;
+    return {
+      ...item,
+      items: item.items.filter(
+        (destination) => !("ownerOnly" in destination) || role === "owner",
+      ),
+    };
+  });
 }
 
 export type NavigationItem = (typeof navigationItems)[number];

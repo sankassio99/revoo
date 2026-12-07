@@ -21,7 +21,7 @@ export function resolveNavigation(pathname: string): NavigationMatch {
   const currentPath = normalizePath(pathname);
 
   for (const item of navigationItems) {
-    if (item.type === "link" && matchesRoute(currentPath, item.href, item.match === "section")) {
+    if (item.type === "link" && matchesRoute(currentPath, item.href, item.match !== "exact")) {
       return { activeHref: item.href, activeGroup: null };
     }
 

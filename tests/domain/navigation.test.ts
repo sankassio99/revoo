@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getNavigationItems } from "@/features/navigation/navigation-items";
 import { resolveNavigation } from "@/features/navigation/navigation-match";
 
 describe("resolveNavigation", () => {
@@ -13,22 +14,23 @@ describe("resolveNavigation", () => {
     });
   });
 
-  it("keeps Customers active on a customer detail route", () => {
+  it("does not expose Customers as a primary navigation destination", () => {
     expect(resolveNavigation("/workspace/customers/customer-123")).toEqual({
-      activeHref: "/workspace/customers",
+      activeHref: null,
       activeGroup: null,
     });
   });
 
   it("normalizes trailing slashes before matching", () => {
-    expect(resolveNavigation("/workspace/customers/")).toEqual({
-      activeHref: "/workspace/customers",
-      activeGroup: null,
+    expect(resolveNavigation("/workspace/settings/")).toEqual({
+      activeHref: "/workspace/settings",
+      activeGroup: "settings",
     });
   });
 
   it.each([
     ["/workspace/settings", "/workspace/settings"],
+    ["/workspace/reports", "/workspace/reports"],
     ["/workspace/settings/business", "/workspace/settings/business"],
     ["/workspace/settings/catalog", "/workspace/settings/catalog"],
     ["/workspace/settings/team", "/workspace/settings/team"],
@@ -44,5 +46,19 @@ describe("resolveNavigation", () => {
       activeHref: null,
       activeGroup: null,
     });
+  });
+
+  it("shows Settings to staff while hiding owner-only destinations", () => {
+    const settingsGroup = getNavigationItems("staff").find(
+      (item) => item.type === "group",
+    );
+
+    expect(settingsGroup?.type).toBe("group");
+    if (settingsGroup?.type !== "group") return;
+    expect(settingsGroup.items.map(({ label }) => label)).toEqual([
+      "Settings overview",
+      "Reports",
+      "Catalog",
+    ]);
   });
 });

@@ -57,13 +57,10 @@ test.beforeEach(async ({ page }) => {
   tenantId = workspace.tenantId;
 });
 
-test("navigates to every primary workspace destination", async ({ page }) => {
+test("keeps only Overview and Appointments as primary workspace destinations", async ({ page }) => {
   const destinations = [
     { label: "Overview", href: "/workspace" },
     { label: "Appointments", href: "/workspace/appointments" },
-    { label: "Customers", href: "/workspace/customers" },
-    { label: "Follow-up", href: "/workspace/follow-up" },
-    { label: "Reports", href: "/workspace/reports" },
   ];
 
   await page.goto("/workspace");
@@ -76,6 +73,21 @@ test("navigates to every primary workspace destination", async ({ page }) => {
   }
 });
 
+test("shows Settings as the third bottom navigation destination", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+
+  const bottomNav = page.getByRole("navigation", { name: "Principal" });
+  await expect(bottomNav.getByRole("link")).toHaveCount(3);
+  await expect(bottomNav.getByRole("link", { name: "Settings" })).toHaveAttribute(
+    "href",
+    "/workspace/settings",
+  );
+  await expect(bottomNav.getByRole("link", { name: "Customers" })).toHaveCount(0);
+  await expect(bottomNav.getByRole("link", { name: "Follow-up" })).toHaveCount(0);
+  await expect(bottomNav.getByRole("link", { name: "Reports" })).toHaveCount(0);
+});
+
 test("opens Settings destinations from the expandable group", async ({ page }) => {
   await page.goto("/workspace/settings");
 
@@ -84,6 +96,7 @@ test("opens Settings destinations from the expandable group", async ({ page }) =
 
   for (const destination of [
     { label: "Settings overview", href: "/workspace/settings" },
+    { label: "Reports", href: "/workspace/reports" },
     { label: "Business", href: "/workspace/settings/business" },
     { label: "Catalog", href: "/workspace/settings/catalog" },
     { label: "Team", href: "/workspace/settings/team" },
@@ -105,8 +118,8 @@ test("shows all settings hub destinations on mobile", async ({ page }) => {
   await expect(page.getByText("Navigation Test Studio", { exact: true })).toBeVisible();
 
   for (const destination of [
-    { label: "Your customers", href: "/workspace/customers" },
     { label: "Services", href: "/workspace/settings/catalog" },
+    { label: "Reports", href: "/workspace/reports" },
     { label: "Professionals", href: "/workspace/settings/catalog" },
     { label: "Your business", href: "/workspace/settings/business" },
     { label: "Team", href: "/workspace/settings/team" },
@@ -182,6 +195,19 @@ test("staff without a professional assignment are guided back to their workspace
       staffPage.getByRole("heading", { name: "Professional assignment required" }),
     ).toBeVisible();
     await expect(staffPage.getByText(/Ask a workspace owner to assign an active professional/)).toBeVisible();
+
+    await staffPage.goto("/workspace/settings");
+    await expect(staffPage.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+    const settingsMenu = staffPage.getByRole("button", { name: "Settings", exact: true });
+    await expect(settingsMenu).toBeVisible();
+    const settingsSubmenu = staffPage.getByRole("navigation", { name: "Settings pages" });
+    await expect(settingsSubmenu.getByRole("link", { name: "Reports", exact: true })).toBeVisible();
+    await expect(staffPage.getByRole("link", { name: "Business", exact: true })).toHaveCount(0);
+    await expect(staffPage.getByRole("link", { name: "Team", exact: true })).toHaveCount(0);
+    const settingsHub = staffPage.getByRole("navigation", { name: "Settings destinations" });
+    await expect(settingsHub.getByRole("link", { name: /^Professionals/ })).toHaveCount(0);
+    await expect(settingsHub.getByRole("link", { name: /^Your business/ })).toHaveCount(0);
+    await expect(settingsHub.getByRole("link", { name: /^Team/ })).toHaveCount(0);
   } finally {
     await staffContext.close();
   }

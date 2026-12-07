@@ -1,11 +1,11 @@
 import Link from "next/link";
 import {
+  ChartLineUp,
   Globe,
   Scissors,
   Storefront,
   UserCircleCheck,
   UsersFour,
-  UsersThree,
 } from "@phosphor-icons/react/dist/ssr";
 import { AppHeader } from "@/components/ui/app-header";
 import { ListRow } from "@/components/ui/list-row";
@@ -23,13 +23,6 @@ export const dynamic = "force-dynamic";
 
 const settingsDestinations = [
   {
-    title: "Your customers",
-    description: "Files, notes and history",
-    href: "/workspace/customers",
-    tone: "sun",
-    icon: <UsersThree />,
-  },
-  {
     title: "Services",
     description: "Prices and durations",
     href: "/workspace/settings/catalog",
@@ -37,11 +30,19 @@ const settingsDestinations = [
     icon: <Scissors />,
   },
   {
+    title: "Reports",
+    description: "For your workspace.",
+    href: "/workspace/reports",
+    tone: "stone",
+    icon: <ChartLineUp />,
+  },
+  {
     title: "Professionals",
     description: "Hours and specialties",
     href: "/workspace/settings/catalog",
     tone: "leaf",
     icon: <UserCircleCheck />,
+    ownerOnly: true,
   },
   {
     title: "Your business",
@@ -49,6 +50,7 @@ const settingsDestinations = [
     href: "/workspace/settings/business",
     tone: "ink",
     icon: <Storefront />,
+    ownerOnly: true,
   },
   {
     title: "Team",
@@ -56,6 +58,7 @@ const settingsDestinations = [
     href: "/workspace/settings/team",
     tone: "stone",
     icon: <UsersFour />,
+    ownerOnly: true,
   },
 ] satisfies Array<{
   title: string;
@@ -63,6 +66,7 @@ const settingsDestinations = [
   href: string;
   tone: Tone;
   icon: React.ReactNode;
+  ownerOnly?: boolean;
 }>;
 
 export default async function WorkspaceSettingsPage() {
@@ -90,9 +94,9 @@ export default async function WorkspaceSettingsPage() {
       </section>
     );
   }
-  if (workspace.role !== "owner") redirect("/workspace");
-
-  const { customers } = await getFollowUpCustomers(user, workspace.tenantId);
+  const notifications =
+    workspace.role === "owner" &&
+    (await getFollowUpCustomers(user, workspace.tenantId)).customers.length > 0;
 
   return (
     <div className="-mx-4 -mt-7 -mb-10 min-h-dvh p-1.5 sm:-mx-7 sm:-mt-9 lg:-mx-10">
@@ -103,7 +107,7 @@ export default async function WorkspaceSettingsPage() {
         <AppHeader
           title={workspace.name}
           subtitle={translate(locale, "Your studio")}
-          notifications={customers.length > 0}
+          notifications={notifications}
         />
 
         <div className="mt-6">
@@ -113,9 +117,11 @@ export default async function WorkspaceSettingsPage() {
           >
             {translate(locale, "Settings")}
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            {translate(locale, "Manage your studio, team and services.")}
-          </p>
+          {workspace.role === "owner" && (
+            <p className="mt-1 text-sm text-muted">
+              {translate(locale, "Manage your studio, team and services.")}
+            </p>
+          )}
         </div>
 
         <nav
@@ -123,22 +129,24 @@ export default async function WorkspaceSettingsPage() {
           className="mt-5"
         >
           <ul className="grid gap-2">
-            {settingsDestinations.map((destination) => (
-              <li key={destination.title}>
-                <ListRow
-                  href={destination.href}
-                  icon={destination.icon}
-                  subtitle={translate(locale, destination.description)}
-                  title={translate(locale, destination.title)}
-                  tone={destination.tone}
-                />
-              </li>
-            ))}
+            {settingsDestinations
+              .filter((destination) => !destination.ownerOnly || workspace.role === "owner")
+              .map((destination) => (
+                <li key={destination.title}>
+                  <ListRow
+                    href={destination.href}
+                    icon={destination.icon}
+                    subtitle={translate(locale, destination.description)}
+                    title={translate(locale, destination.title)}
+                    tone={destination.tone}
+                  />
+                </li>
+              ))}
             <li>
               <ListRow
                 href={getPublicBookingPath(workspace.tenantId)}
                 icon={<Globe />}
-                subtitle={translate(locale, "Share your booking page or make the first booking yourself.")}
+                subtitle={translate(locale, "Share your booking.")}
                 target="_blank"
                 title={translate(locale, "Public portal")}
                 tone="brand"
