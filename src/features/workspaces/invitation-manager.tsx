@@ -26,11 +26,13 @@ type Professional = { id: string; name: string };
 
 export function InvitationManager({
   tenantId,
+  currentUserId,
   invitations,
   members,
   professionals,
 }: {
   tenantId: string;
+  currentUserId: string;
   invitations: Invitation[];
   members: TeamMember[];
   professionals: Professional[];
@@ -107,6 +109,33 @@ export function InvitationManager({
     }
   }
 
+  async function changeMemberRole(userId: string, role: TeamMember["role"]) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/workspaces/${tenantId}/members`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "change-role", userId, role }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(translate(locale, result.error ?? "Member role could not be changed."));
+      }
+      setMessage(translate(locale, "Member role updated."));
+      router.refresh();
+    } catch (roleError) {
+      setError(
+        roleError instanceof Error
+          ? translate(locale, roleError.message)
+          : translate(locale, "Member role could not be changed."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="grid gap-9 lg:grid-cols-[0.8fr_1.2fr]">
       <WorkspaceInvitationForm
@@ -147,6 +176,26 @@ export function InvitationManager({
                 </p>
                 <p className="mt-1 text-[11px] capitalize text-muted">{translate(locale, member.role)} · {translate(locale, member.status)}</p>
               </div>
+              {member.status === "active" && member.userId !== currentUserId && (
+                <label className="grid gap-1 text-[10px] font-medium text-muted">
+                  {translate(locale, "Workspace role")}
+                  <select
+                    aria-label={`${translate(locale, "Workspace role")} · ${member.displayName || member.email || translate(locale, "Team member")}`}
+                    className="min-h-10 rounded-lg border border-line bg-white px-3 text-xs text-ink"
+                    disabled={busy}
+                    onChange={(event) => {
+                      const role = event.target.value;
+                      if (role === "owner" || role === "staff") {
+                        void changeMemberRole(member.userId, role);
+                      }
+                    }}
+                    value={member.role}
+                  >
+                    <option value="staff">{translate(locale, "staff")}</option>
+                    <option value="owner">{translate(locale, "owner")}</option>
+                  </select>
+                </label>
+              )}
               <label className="grid gap-1 text-[10px] font-medium text-muted">
                 {translate(locale, "Professional")}
                 <select

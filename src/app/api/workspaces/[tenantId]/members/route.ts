@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
   assignWorkspaceMemberProfessional,
+  changeWorkspaceMemberRole,
+  lastActiveOwnerErrorMessage,
   listWorkspaceMembers,
   revokeMembership,
 } from "@/features/workspaces/invitation.service";
@@ -42,7 +44,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
     const forbidden = message.includes("do not have access") || message.includes("Only workspace owners");
     const invalid = message.includes("cannot revoke their own");
     const missing = message.includes("membership not found");
-    const status = forbidden ? 403 : missing ? 404 : invalid ? 400 : 500;
+    const conflict = message === lastActiveOwnerErrorMessage;
+    const status = forbidden ? 403 : conflict ? 409 : missing ? 404 : invalid ? 400 : 500;
     if (status === 500) logger.error("workspace.member_revoke_failed", { tenantId, userId: user.uid, message });
     return NextResponse.json(
       { error: status === 500 ? "Team member access could not be revoked." : message },
@@ -64,14 +67,27 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   const { tenantId } = await params;
   try {
-    await assignWorkspaceMemberProfessional(user, tenantId, input);
+    const action =
+      typeof input === "object" && input !== null && "action" in input
+        ? input.action
+        : null;
+    if (action === "change-role") {
+      await changeWorkspaceMemberRole(user, tenantId, input);
+    } else if (action === null) {
+      await assignWorkspaceMemberProfessional(user, tenantId, input);
+    } else {
+      throw new Error("Provide a valid workspace member role.");
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown failure";
     const forbidden = message.includes("do not have access") || message.includes("Only workspace owners");
-    const invalid = message.startsWith("Provide a valid") || message.startsWith("Choose an active");
+    const invalid = message.startsWith("Provide a valid") ||
+      message.startsWith("Choose an active") ||
+      message === "You cannot change your own role.";
     const missing = message === "Active workspace member not found.";
-    const status = forbidden ? 403 : missing ? 404 : invalid ? 400 : 500;
+    const conflict = message === lastActiveOwnerErrorMessage;
+    const status = forbidden ? 403 : conflict ? 409 : missing ? 404 : invalid ? 400 : 500;
     if (status === 500) logger.error("workspace.member_professional_assignment_failed", { tenantId, userId: user.uid, message });
     return NextResponse.json(
       { error: status === 500 ? "Professional assignment could not be saved." : message },

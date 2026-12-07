@@ -1,7 +1,13 @@
 import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  Timestamp,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Transaction,
+} from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
 import {
@@ -11,10 +17,19 @@ import {
   invitationActionSchema,
   invitationInputSchema,
   memberProfessionalAssignmentSchema,
+  memberRoleChangeSchema,
 } from "@/features/workspaces/invitation.schema";
 import { tenantIdSchema } from "@/lib/validation/common";
 
 const expirationMilliseconds = 7 * 24 * 60 * 60 * 1000;
+export const lastActiveOwnerErrorMessage =
+  "The workspace must have at least one active owner.";
+
+type MembershipRoleGuardState = {
+  ref: DocumentReference;
+  snapshot: DocumentSnapshot;
+  activeOwnerCount: number;
+};
 
 function normalizeEmail(email: string) {
   return email.trim().toLocaleLowerCase("en");
@@ -22,6 +37,33 @@ function normalizeEmail(email: string) {
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
+}
+
+async function readMembershipRoleGuard(
+  transaction: Transaction,
+  tenantId: string,
+): Promise<MembershipRoleGuardState> {
+  const ref = adminDb.doc(`tenants/${tenantId}/settings/member-role-guard`);
+  const activeOwnersQuery = adminDb
+    .collection(`tenants/${tenantId}/members`)
+    .where("status", "==", "active")
+    .where("role", "==", "owner");
+  const [snapshot, activeOwners] = await Promise.all([
+    transaction.get(ref),
+    transaction.get(activeOwnersQuery),
+  ]);
+  return { ref, snapshot, activeOwnerCount: activeOwners.size };
+}
+
+function advanceMembershipRoleGuard(
+  transaction: Transaction,
+  guard: MembershipRoleGuardState,
+) {
+  const revision = guard.snapshot.get("revision");
+  transaction.set(guard.ref, {
+    revision: typeof revision === "number" ? revision + 1 : 1,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
 }
 
 export async function listInvitations(user: SessionUser, tenantId: string) {
@@ -112,6 +154,60 @@ export async function assignWorkspaceMemberProfessional(
       professionalId: parsed.data.professionalId,
       updatedAt: FieldValue.serverTimestamp(),
     });
+  });
+}
+
+export async function changeWorkspaceMemberRole(
+  owner: SessionUser,
+  tenantId: string,
+  input: unknown,
+) {
+  await requireWorkspaceOwner(owner, tenantId);
+  const parsed = memberRoleChangeSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Provide a valid workspace member role.");
+
+  const actorRef = adminDb.doc(`tenants/${tenantId}/members/${owner.uid}`);
+  const memberRef = adminDb.doc(
+    `tenants/${tenantId}/members/${parsed.data.userId}`,
+  );
+
+  await adminDb.runTransaction(async (transaction) => {
+    const [actor, member, guard] = await Promise.all([
+      transaction.get(actorRef),
+      transaction.get(memberRef),
+      readMembershipRoleGuard(transaction, tenantId),
+    ]);
+
+    if (
+      !actor.exists ||
+      actor.get("status") !== "active" ||
+      actor.get("role") !== "owner"
+    ) {
+      throw new Error("Only workspace owners can perform this action.");
+    }
+    if (
+      !member.exists ||
+      member.get("status") !== "active" ||
+      (member.get("role") !== "owner" && member.get("role") !== "staff")
+    ) {
+      throw new Error("Active workspace member not found.");
+    }
+    if (owner.uid === parsed.data.userId && parsed.data.role === "staff") {
+      throw new Error("You cannot change your own role.");
+    }
+    if (
+      member.get("role") === "owner" &&
+      parsed.data.role === "staff" &&
+      guard.activeOwnerCount <= 1
+    ) {
+      throw new Error(lastActiveOwnerErrorMessage);
+    }
+
+    transaction.update(memberRef, {
+      role: parsed.data.role,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    advanceMembershipRoleGuard(transaction, guard);
   });
 }
 
@@ -279,14 +375,31 @@ export async function revokeMembership(
   }
   const member = adminDb.doc(`tenants/${tenantId}/members/${memberUserId}`);
   const userMembership = adminDb.doc(`users/${memberUserId}/memberships/${tenantId}`);
+  const actor = adminDb.doc(`tenants/${tenantId}/members/${owner.uid}`);
   await adminDb.runTransaction(async (transaction) => {
-    const [snapshot, userSnapshot] = await Promise.all([
+    const [actorSnapshot, snapshot, userSnapshot, guardState] = await Promise.all([
+      transaction.get(actor),
       transaction.get(member),
       transaction.get(userMembership),
+      readMembershipRoleGuard(transaction, tenantId),
     ]);
+    if (
+      !actorSnapshot.exists ||
+      actorSnapshot.get("status") !== "active" ||
+      actorSnapshot.get("role") !== "owner"
+    ) {
+      throw new Error("Only workspace owners can perform this action.");
+    }
     if (!snapshot.exists || snapshot.get("status") !== "active") {
       throw new Error("Active workspace membership not found.");
     }
+    if (
+      snapshot.get("role") === "owner" &&
+      guardState.activeOwnerCount <= 1
+    ) {
+      throw new Error(lastActiveOwnerErrorMessage);
+    }
+
     transaction.update(member, {
       status: "revoked",
       revokedBy: owner.uid,
@@ -294,5 +407,6 @@ export async function revokeMembership(
       updatedAt: FieldValue.serverTimestamp(),
     });
     if (userSnapshot.exists) transaction.update(userMembership, { status: "revoked" });
+    advanceMembershipRoleGuard(transaction, guardState);
   });
 }

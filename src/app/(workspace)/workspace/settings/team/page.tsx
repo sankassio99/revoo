@@ -44,6 +44,7 @@ export default async function TeamSettingsPage() {
         <InvitationManager
           invitations={invitations}
           members={members}
+          currentUserId={user.uid}
           professionals={catalog.professionals
             .filter((professional) => professional.status === "active")
             .map(({ id, name }) => ({ id, name }))}
