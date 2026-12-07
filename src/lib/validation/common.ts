@@ -14,7 +14,7 @@ export const timeZoneSchema = z.string().refine((value) => {
 export const workspaceInputSchema = z.object({
   name: z.string().trim().min(2).max(80),
   currency: currencySchema,
-  timeZone: timeZoneSchema,
+  timeZone: timeZoneSchema.default("UTC"),
 });
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

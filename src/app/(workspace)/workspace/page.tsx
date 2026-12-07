@@ -16,6 +16,8 @@ import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
 import { formatCurrency, formatNumber } from "@/lib/i18n/format";
+import { getWorkspaceOnboarding } from "@/features/workspaces/workspace-onboarding.service";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,11 @@ export default async function WorkspaceHomePage() {
         </div>
       </section>
     );
+  }
+
+  if (workspace.role === "owner") {
+    const onboarding = await getWorkspaceOnboarding(user, workspace.tenantId);
+    if (onboarding?.status === "in_progress") redirect("/workspace/onboarding");
   }
 
   if (

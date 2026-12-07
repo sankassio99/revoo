@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const invitationInputSchema = z.object({
   email: z.string().trim().email().max(254),
+  professionalId: z.string().min(1).max(128).optional(),
 });
 
 export const invitationActionSchema = z.object({

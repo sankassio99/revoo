@@ -9,9 +9,13 @@ import { translate } from "@/lib/i18n/messages";
 export function CustomerForm({
   tenantId,
   initial,
+  mode = "full",
+  onSaved,
 }: {
   tenantId: string;
   initial?: CustomerRecord;
+  mode?: "full" | "onboarding";
+  onSaved?: (customerName: string) => void;
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
@@ -45,11 +49,11 @@ export function CustomerForm({
           email: fieldText("email"),
           notes: fieldText("notes"),
           communicationPreferences: {
-            whatsappService: fieldText("whatsappService"),
-            whatsappMarketing: fieldText("whatsappMarketing"),
-            emailMarketing: fieldText("emailMarketing"),
+            whatsappService: fieldText("whatsappService") || "unknown",
+            whatsappMarketing: fieldText("whatsappMarketing") || "unknown",
+            emailMarketing: fieldText("emailMarketing") || "unknown",
           },
-          consentMethod: fieldText("consentMethod"),
+          consentMethod: fieldText("consentMethod") || "in_person",
         }),
       });
       const result = (await response.json()) as {
@@ -65,6 +69,7 @@ export function CustomerForm({
       setMessage(result.possibleDuplicate
         ? translate(locale, "Customer saved. A similar name or phone number already exists; check before adding another record.")
         : translate(locale, "Customer saved."));
+      onSaved?.(fieldText("name"));
       router.refresh();
     } catch (submissionError) {
       setError(
@@ -102,7 +107,7 @@ export function CustomerForm({
           defaultValue={initial?.phone}
         />
       </label>
-      <label className="grid gap-2 text-xs font-medium text-ink">
+      {mode === "full" && <label className="grid gap-2 text-xs font-medium text-ink">
         {translate(locale, "Email")} <span className="font-normal text-muted">{translate(locale, "Optional")}</span>
         <input
           autoComplete="email"
@@ -111,8 +116,8 @@ export function CustomerForm({
           type="email"
           defaultValue={initial?.email ?? ""}
         />
-      </label>
-      <label className="grid gap-2 text-xs font-medium text-ink sm:col-span-2">
+      </label>}
+      {mode === "full" && <label className="grid gap-2 text-xs font-medium text-ink sm:col-span-2">
         {translate(locale, "Notes")} <span className="font-normal text-muted">{translate(locale, "Optional")}</span>
         <textarea
           className="min-h-20 resize-y rounded-xl border border-line bg-white px-3.5 py-3 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
@@ -120,8 +125,8 @@ export function CustomerForm({
           name="notes"
           defaultValue={initial?.notes}
         />
-      </label>
-      <fieldset className="grid gap-3 rounded-xl bg-[#f0eee7] p-4 sm:col-span-2">
+      </label>}
+      {mode === "full" && <fieldset className="grid gap-3 rounded-xl bg-[#f0eee7] p-4 sm:col-span-2">
         <legend className="text-xs font-medium text-ink">{translate(locale, "Communication preferences")}</legend>
         {[
           { key: "whatsappService", label: "WhatsApp for appointment/service messages" },
@@ -150,7 +155,7 @@ export function CustomerForm({
             <option value="other">{translate(locale, "Other")}</option>
           </select>
         </label>
-      </fieldset>
+      </fieldset>}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <button
           className="inline-flex min-h-11 items-center justify-center rounded-full bg-forest px-5 text-xs font-medium text-white transition hover:bg-[#20483b] disabled:opacity-60"

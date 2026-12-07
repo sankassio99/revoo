@@ -20,10 +20,20 @@ export function WorkspaceSettingsForm({
   tenantId,
   initial,
   owner,
+  mode = "settings",
+  formId,
+  onSaved,
+  onNameChange,
+  onBusyChange,
 }: {
   tenantId: string;
   initial: WorkspaceSettingsInput;
   owner: boolean;
+  mode?: "settings" | "onboarding";
+  formId?: string;
+  onSaved?: () => Promise<void> | void;
+  onNameChange?: (name: string) => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
@@ -44,6 +54,7 @@ export function WorkspaceSettingsForm({
     setError("");
     setMessage("");
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const response = await fetch(`/api/workspaces/${tenantId}/settings`, {
         method: "PUT",
@@ -53,26 +64,48 @@ export function WorkspaceSettingsForm({
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(translate(locale, result.error ?? "Workspace settings could not be saved."));
       setMessage(translate(locale, "Your workspace settings are up to date."));
+      await onSaved?.();
       router.refresh();
     } catch (saveError) {
       setError(saveError instanceof Error ? translate(locale, saveError.message) : translate(locale, "Workspace settings could not be saved."));
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
   return (
-    <form className="space-y-10" onSubmit={save}>
+    <form className="space-y-10" id={formId} onSubmit={save}>
+      {mode === "onboarding" ? (
+        <section aria-labelledby="business-details-heading">
+          <div className="border-b border-line pb-3">
+            <h2 className="text-sm font-medium text-ink" id="business-details-heading">{translate(locale, "Business details")}</h2>
+            <p className="mt-1 text-xs text-muted">{translate(locale, "Choose the name clients will see when booking.")}</p>
+          </div>
+          <div className="mt-5">
+            <BusinessNameField
+              disabled={!owner}
+              onChange={(name) => {
+                update("name", name);
+                onNameChange?.(name);
+              }}
+              value={values.name}
+            />
+          </div>
+        </section>
+      ) : (
+      <>
       <section aria-labelledby="business-details-heading">
         <div className="border-b border-line pb-3">
           <h2 className="text-sm font-medium text-ink" id="business-details-heading">{translate(locale, "Business details")}</h2>
           <p className="mt-1 text-xs text-muted">{translate(locale, "These details belong to this workspace only.")}</p>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-2 text-xs font-medium text-ink">
-            {translate(locale, "Business name")}
-            <input className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none focus:border-forest" disabled={!owner} maxLength={80} minLength={2} onChange={(event) => update("name", event.target.value)} value={values.name} />
-          </label>
+          <BusinessNameField
+            disabled={!owner}
+            onChange={(name) => update("name", name)}
+            value={values.name}
+          />
           <label className="grid gap-2 text-xs font-medium text-ink">
             {translate(locale, "Business email")}
             <input className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none focus:border-forest" disabled={!owner} onChange={(event) => update("contact", { ...values.contact, email: event.target.value })} type="email" value={values.contact.email} />
@@ -174,8 +207,10 @@ export function WorkspaceSettingsForm({
           </label>
         </div>
       </section>
+      </>
+      )}
 
-      {owner && (
+      {mode === "settings" && owner && (
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
           <button className="min-h-11 rounded-full bg-forest px-5 text-xs font-medium text-white disabled:opacity-60" disabled={busy} type="submit">
             {translate(locale, busy ? "Saving…" : "Save workspace settings")}
@@ -184,6 +219,36 @@ export function WorkspaceSettingsForm({
           {message && <p aria-live="polite" className="text-xs text-forest">{message}</p>}
         </div>
       )}
+      {mode === "onboarding" && error && (
+        <p aria-live="assertive" className="text-xs text-red-700">{error}</p>
+      )}
     </form>
+  );
+}
+
+function BusinessNameField({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  disabled: boolean;
+  onChange: (name: string) => void;
+}) {
+  const { locale } = useLanguage();
+  return (
+    <label className="grid gap-2 text-xs font-medium text-ink">
+      {translate(locale, "Business name")}
+      <input
+        autoComplete="organization"
+        className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none focus:border-forest"
+        disabled={disabled}
+        maxLength={80}
+        minLength={2}
+        onChange={(event) => onChange(event.target.value)}
+        required
+        value={value}
+      />
+    </label>
   );
 }

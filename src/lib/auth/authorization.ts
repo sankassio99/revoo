@@ -216,6 +216,14 @@ export async function createWorkspace(
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    transaction.create(tenantRef.collection("settings").doc("onboarding"), {
+      status: "in_progress",
+      currentStep: "business",
+      completedSteps: [],
+      skippedSteps: [],
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   });
 
   return tenantRef.id;

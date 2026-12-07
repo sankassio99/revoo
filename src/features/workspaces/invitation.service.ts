@@ -124,6 +124,23 @@ export async function createInvitation(
   const parsed = invitationInputSchema.safeParse(input);
   if (!parsed.success) throw new Error("Enter a valid email address for the invite.");
 
+  let professionalId = parsed.data.professionalId;
+  if (professionalId) {
+    const professional = await adminDb
+      .doc(`tenants/${tenantId}/professionals/${professionalId}`)
+      .get();
+    if (!professional.exists || professional.get("status") !== "active") {
+      throw new Error("Choose an active professional in this workspace.");
+    }
+  } else {
+    const professionals = await adminDb
+      .collection(`tenants/${tenantId}/professionals`)
+      .where("status", "==", "active")
+      .limit(1)
+      .get();
+    professionalId = professionals.docs[0]?.id;
+  }
+
   const token = randomBytes(32).toString("base64url");
   const invitationId = hashToken(token);
   const invitationRef = adminDb.doc(
@@ -132,6 +149,7 @@ export async function createInvitation(
   const expiresAt = Timestamp.fromMillis(Date.now() + expirationMilliseconds);
   await invitationRef.create({
     emailNormalized: normalizeEmail(parsed.data.email),
+    professionalId: professionalId ?? null,
     role: "staff",
     status: "pending",
     expiresAt,
@@ -217,10 +235,21 @@ export async function acceptInvitation(
       throw new Error("You already belong to this workspace.");
     }
 
+    const professionalId = invitation.get("professionalId");
+    if (typeof professionalId === "string") {
+      const professional = await transaction.get(
+        adminDb.doc(`tenants/${tenantId}/professionals/${professionalId}`),
+      );
+      if (!professional.exists || professional.get("status") !== "active") {
+        throw new Error("The assigned professional is no longer active.");
+      }
+    }
+
     transaction.set(memberRef, {
       userId: user.uid,
       role: "staff",
       status: "active",
+      ...(typeof professionalId === "string" ? { professionalId } : {}),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });

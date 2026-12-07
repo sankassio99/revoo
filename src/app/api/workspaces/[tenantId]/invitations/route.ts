@@ -41,7 +41,9 @@ export async function POST(request: Request, { params }: RouteContext) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown failure";
     const forbidden = message.includes("do not have access") || message.includes("Only workspace owners");
-    const invalid = message.startsWith("Enter a valid");
+    const invalid =
+      message.startsWith("Enter a valid") ||
+      message.startsWith("Choose an active professional");
     const status = forbidden ? 403 : invalid ? 400 : 500;
     if (status === 500) logger.error("invitation.create_failed", { tenantId, userId: user.uid, message });
     return NextResponse.json(

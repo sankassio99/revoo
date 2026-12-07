@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const parsed = workspaceInputSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Review the business name, currency, and time zone." },
+      { error: "Review the business name and currency." },
       { status: 400 },
     );
   }

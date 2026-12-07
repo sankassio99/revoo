@@ -32,7 +32,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     const invalid = message.includes("invitation") ||
       message.includes("Verify your account") ||
       message.includes("Sign in with") ||
-      message.includes("already belong");
+      message.includes("already belong") ||
+      message.includes("assigned professional");
     if (!invalid) logger.error("invitation.accept_failed", { tenantId, userId: user.uid, message });
     return NextResponse.json(
       { error: invalid ? message : "Invitation could not be accepted." },

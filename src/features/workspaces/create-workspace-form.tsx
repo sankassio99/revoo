@@ -11,7 +11,6 @@ export function CreateWorkspaceForm() {
   const { locale } = useLanguage();
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("EUR");
-  const [timeZone, setTimeZone] = useState("UTC");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +23,7 @@ export function CreateWorkspaceForm() {
       const createResponse = await fetch("/api/workspaces", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, currency, timeZone }),
+        body: JSON.stringify({ name, currency }),
       });
       const payload: unknown = await createResponse.json();
       if (
@@ -53,7 +52,7 @@ export function CreateWorkspaceForm() {
         throw new Error(translate(locale, "Your workspace was created, but we could not open it. Refresh and try again."));
       }
 
-      router.replace("/workspace");
+      router.replace("/workspace/onboarding");
       router.refresh();
     } catch (submitError) {
       setError(
@@ -83,7 +82,7 @@ export function CreateWorkspaceForm() {
         />
       </label>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4">
         <label className="flex flex-col gap-2 text-xs font-medium text-ink" htmlFor="currency">
           {translate(locale, "Currency")}
           <select
@@ -97,24 +96,7 @@ export function CreateWorkspaceForm() {
             <option value="USD">{translate(locale, "US dollar")} · USD</option>
           </select>
         </label>
-
-        <label className="flex flex-col gap-2 text-xs font-medium text-ink" htmlFor="time-zone">
-          {translate(locale, "Time zone")}
-          <input
-            autoComplete="off"
-            className="min-h-12 rounded-xl border border-line bg-white px-4 text-sm outline-none transition focus:border-forest/50 focus:ring-4 focus:ring-forest/5"
-            id="time-zone"
-            onChange={(event) => setTimeZone(event.target.value)}
-            placeholder="Europe/Lisbon"
-            required
-            value={timeZone}
-          />
-        </label>
       </div>
-
-      <p className="text-xs leading-5 text-muted">
-        {translate(locale, "Your time zone keeps appointment times and business hours in step. You can adjust it later.")}
-      </p>
 
       {error && (
         <p aria-live="polite" className="flex gap-2 rounded-xl border border-[#eac8b8] bg-accent-soft px-3.5 py-3 text-xs leading-5 text-[#7f4934]" role="alert">

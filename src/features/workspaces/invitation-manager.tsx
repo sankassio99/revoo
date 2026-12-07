@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
+import { WorkspaceInvitationForm } from "@/features/workspaces/workspace-invitation-form";
 
 type Invitation = {
   id: string;
@@ -36,38 +37,9 @@ export function InvitationManager({
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
-  const [email, setEmail] = useState("");
-  const [inviteUrl, setInviteUrl] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    setInviteUrl("");
-    setBusy(true);
-    try {
-      const response = await fetch(`/api/workspaces/${tenantId}/invitations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const result = (await response.json()) as { token?: string; error?: string };
-      if (!response.ok || !result.token) {
-        throw new Error(translate(locale, result.error ?? "Invitation could not be created."));
-      }
-      setInviteUrl(`${window.location.origin}/accept-invitation?tenantId=${encodeURIComponent(tenantId)}&token=${encodeURIComponent(result.token)}`);
-      setEmail("");
-      setMessage(translate(locale, "Invitation created. Share this one-time link with the invited person."));
-      router.refresh();
-    } catch (createError) {
-      setError(createError instanceof Error ? translate(locale, createError.message) : translate(locale, "Invitation could not be created."));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function revoke(invitationId: string) {
     setBusy(true);
@@ -135,37 +107,12 @@ export function InvitationManager({
     }
   }
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setMessage(translate(locale, "Invitation link copied."));
-    } catch {
-      setMessage(translate(locale, "Copy the invitation link from the field below."));
-    }
-  }
-
   return (
     <div className="grid gap-9 lg:grid-cols-[0.8fr_1.2fr]">
-      <section aria-labelledby="invite-heading">
-        <h2 className="text-sm font-medium text-ink" id="invite-heading">{translate(locale, "Invite a staff member")}</h2>
-        <p className="mt-1 text-xs leading-5 text-muted">{translate(locale, "The invitation expires after seven days and can only be accepted by the matching verified email account.")}</p>
-        <form className="mt-5 grid gap-3" onSubmit={create}>
-          <label className="grid gap-2 text-xs font-medium text-ink">
-            {translate(locale, "Team member's email")}
-            <input autoComplete="email" className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none focus:border-forest" onChange={(event) => setEmail(event.target.value)} required type="email" value={email} />
-          </label>
-          <button className="min-h-11 w-fit rounded-full bg-forest px-5 text-xs font-medium text-white disabled:opacity-60" disabled={busy} type="submit">{translate(locale, busy ? "Working…" : "Create invitation")}</button>
-        </form>
-        {inviteUrl && (
-          <div className="mt-4 grid gap-2 rounded-xl bg-[#f0eee7] p-3">
-            <label className="grid gap-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
-              {translate(locale, "One-time invitation link")}
-              <input className="min-h-10 w-full rounded-lg border border-line bg-white px-3 text-xs text-ink" onFocus={(event) => event.currentTarget.select()} readOnly value={inviteUrl} />
-            </label>
-            <button className="w-fit text-xs font-medium text-forest hover:underline" onClick={() => void copyLink()} type="button">{translate(locale, "Copy link")}</button>
-          </div>
-        )}
-      </section>
+      <WorkspaceInvitationForm
+        professionals={professionals}
+        tenantId={tenantId}
+      />
 
       <section aria-labelledby="invitations-heading">
         <h2 className="text-sm font-medium text-ink" id="invitations-heading">{translate(locale, "Recent invitations")}</h2>
