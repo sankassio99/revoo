@@ -51,7 +51,7 @@ export async function registerPublicClient(
 ) {
   const provided = normalizeIdentity(identity);
   const parsed = publicClientRegistrationSchema.safeParse(input);
-  if (!parsed.success) throw new PublicBookingError("Enter a valid name and phone number.", 400);
+  if (!parsed.success) throw new PublicBookingError("Enter a valid name and email address.", 400);
   if (normalizeCustomerEmail(parsed.data.email) !== provided.email) {
     throw new PublicBookingError("The registration email does not match the email lookup.", 400);
   }
@@ -83,7 +83,7 @@ export async function registerPublicClient(
     }
 
     const name = parsed.data.name;
-    const phone = parsed.data.phone;
+    const phone = parsed.data.phone ?? "";
     const phoneNormalized = phone.replace(/\D/g, "");
     transaction.create(customer, {
       name,

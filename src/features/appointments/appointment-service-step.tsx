@@ -5,9 +5,9 @@ import { IconCheck, IconSparkles } from "@tabler/icons-react";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { formatCurrency } from "@/lib/i18n/format";
-import { fetchAppointmentAvailability } from "@/features/appointments/appointment-flow.utils";
 import type {
   AppointmentAvailability,
+  AppointmentAvailabilityLoader,
   AppointmentProfessionalOption,
   AppointmentServiceOption,
 } from "@/features/appointments/appointment-flow.types";
@@ -26,9 +26,11 @@ export function AppointmentServiceStep({
   services,
   selectedServiceIds,
   availabilityEpoch,
+  loadAvailability,
   currency,
   onToggleService,
   onTimeChange,
+  onTimeUnavailable,
   onCanContinue,
 }: {
   tenantId: string;
@@ -38,9 +40,11 @@ export function AppointmentServiceStep({
   services: AppointmentServiceOption[];
   selectedServiceIds: string[];
   availabilityEpoch: number;
+  loadAvailability: AppointmentAvailabilityLoader;
   currency: string;
   onToggleService: (serviceId: string) => void;
   onTimeChange: (time: string) => void;
+  onTimeUnavailable?: () => void;
   onCanContinue: (canContinue: boolean) => void;
 }) {
   const { locale } = useLanguage();
@@ -70,7 +74,7 @@ export function AppointmentServiceStep({
   useEffect(() => {
     if (!requestKey || !professionalId) return;
     const controller = new AbortController();
-    void fetchAppointmentAvailability(
+    void loadAvailability(
       tenantId,
       {
         startDate: date,
@@ -91,7 +95,7 @@ export function AppointmentServiceStep({
         }
       })
     return () => controller.abort();
-  }, [tenantId, date, professionalId, selectedServiceIds, availabilityEpoch, requestKey, t]);
+  }, [tenantId, date, professionalId, selectedServiceIds, availabilityEpoch, requestKey, loadAvailability, t]);
 
   const availableTimes = availability?.days.find((day) => day.date === date)?.availableTimes ?? [];
   const fits = availableTimes.includes(time);
@@ -108,6 +112,10 @@ export function AppointmentServiceStep({
     fits;
 
   useEffect(() => onCanContinue(canContinue), [canContinue, onCanContinue]);
+
+  useEffect(() => {
+    if (selectedServiceIds.length && !loading && !error && !fits) onTimeUnavailable?.();
+  }, [selectedServiceIds.length, loading, error, fits, onTimeUnavailable]);
 
   return (
     <section aria-labelledby="appointment-service-title" className="grid gap-4">

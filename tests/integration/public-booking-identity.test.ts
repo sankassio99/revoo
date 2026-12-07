@@ -76,6 +76,25 @@ describe("public booking client identity", () => {
     });
   });
 
+  it("registers a new public client with only an email and name", async () => {
+    const registered = await registerPublicClient(tenantId, identity, {
+      email: identity.email,
+      name: "  No Phone Client  ",
+    });
+
+    expect(registered).toMatchObject({
+      registrationRequired: false,
+      client: { id: expect.any(String), name: "No Phone Client" },
+    });
+    const customer = await adminDb.doc(`tenants/${tenantId}/customers/${registered.client.id}`).get();
+    expect(customer.data()).toMatchObject({ phone: "", phoneNormalized: "" });
+    expect(customer.get("searchTerms")).not.toContain("undefined");
+    await expect(resolvePublicClient(tenantId, identity)).resolves.toMatchObject({
+      registrationRequired: false,
+      client: { id: registered.client.id, name: "No Phone Client" },
+    });
+  });
+
   it("resolves an existing active customer and does not expose an archived match", async () => {
     const registered = await registerPublicClient(tenantId, identity, {
       email: identity.email,

@@ -34,3 +34,16 @@ export type AppointmentAvailability = {
   defaultProfessionalId: string | null;
   days: AppointmentAvailabilityDay[];
 };
+
+export type AppointmentAvailabilityQuery = {
+  startDate: string;
+  endDate: string;
+  professionalId?: string;
+  serviceIds?: string[];
+};
+
+export type AppointmentAvailabilityLoader = (
+  tenantId: string,
+  query: AppointmentAvailabilityQuery,
+  signal: AbortSignal,
+) => Promise<AppointmentAvailability>;

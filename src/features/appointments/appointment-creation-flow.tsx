@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
-import { formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
+import { fetchAppointmentAvailability, formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
 import { AppointmentDateStep } from "@/features/appointments/appointment-date-step";
 import { AppointmentTimeStep } from "@/features/appointments/appointment-time-step";
 import { AppointmentClientStep } from "@/features/appointments/appointment-client-step";
@@ -286,6 +286,7 @@ export function AppointmentCreationFlow({
             {step === "date" && (
               <AppointmentDateStep
                 availabilityEpoch={availabilityEpoch}
+                loadAvailability={fetchAppointmentAvailability}
                 onCanContinue={updateCanContinue}
                 onSelectDate={changeDate}
                 selectedDate={selectedDate}
@@ -298,6 +299,7 @@ export function AppointmentCreationFlow({
                 {error && <p className="mb-4 rounded-xl bg-warning-soft p-3 text-sm text-ink" role="status">{error}</p>}
                 <AppointmentTimeStep
                   availabilityEpoch={availabilityEpoch}
+                  loadAvailability={fetchAppointmentAvailability}
                   canChangeProfessional={role === "owner"}
                   date={selectedDate}
                   onCanContinue={updateCanContinue}
@@ -324,6 +326,7 @@ export function AppointmentCreationFlow({
             {step === "service" && (
               <AppointmentServiceStep
                 availabilityEpoch={availabilityEpoch}
+                loadAvailability={fetchAppointmentAvailability}
                 currency={currency}
                 date={selectedDate}
                 onCanContinue={updateCanContinue}

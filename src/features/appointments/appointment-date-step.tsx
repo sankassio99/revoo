@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
-import { formatCalendarDate, getCalendarGridStart, addCalendarDays, fetchAppointmentAvailability } from "@/features/appointments/appointment-flow.utils";
-import type { AppointmentAvailabilityDay } from "@/features/appointments/appointment-flow.types";
+import { formatCalendarDate, getCalendarGridStart, addCalendarDays } from "@/features/appointments/appointment-flow.utils";
+import type {
+  AppointmentAvailabilityDay,
+  AppointmentAvailabilityLoader as AvailabilityLoader,
+} from "@/features/appointments/appointment-flow.types";
 import { AppointmentAvailabilityLoader } from "@/features/appointments/appointment-availability-loader";
 
 function monthOf(value: string) {
@@ -22,6 +25,8 @@ export function AppointmentDateStep({
   today,
   selectedDate,
   availabilityEpoch,
+  professionalId,
+  loadAvailability,
   onSelectDate,
   onCanContinue,
 }: {
@@ -29,6 +34,8 @@ export function AppointmentDateStep({
   today: string;
   selectedDate: string;
   availabilityEpoch: number;
+  professionalId?: string;
+  loadAvailability: AvailabilityLoader;
   onSelectDate: (date: string) => void;
   onCanContinue: (canContinue: boolean) => void;
 }) {
@@ -41,7 +48,7 @@ export function AppointmentDateStep({
     error: string;
   } | null>(null);
   const gridStart = useMemo(() => getCalendarGridStart(month), [month]);
-  const requestKey = `${tenantId}:${gridStart}:${availabilityEpoch}`;
+  const requestKey = `${tenantId}:${gridStart}:${professionalId ?? "all"}:${availabilityEpoch}`;
   const loading = availabilityState?.key !== requestKey;
   const availability = availabilityState?.key === requestKey
     ? availabilityState.days
@@ -61,9 +68,9 @@ export function AppointmentDateStep({
   useEffect(() => {
     const controller = new AbortController();
     const endDate = addCalendarDays(gridStart, 41);
-    void fetchAppointmentAvailability(
+    void loadAvailability(
       tenantId,
-      { startDate: gridStart, endDate },
+      { startDate: gridStart, endDate, ...(professionalId ? { professionalId } : {}) },
       controller.signal,
     )
       .then((result) => {
@@ -83,7 +90,7 @@ export function AppointmentDateStep({
         }
       })
     return () => controller.abort();
-  }, [tenantId, gridStart, availabilityEpoch, requestKey, t]);
+  }, [tenantId, gridStart, professionalId, availabilityEpoch, requestKey, loadAvailability, t]);
 
   const selectedAvailability = availability.get(selectedDate);
   const canContinue =

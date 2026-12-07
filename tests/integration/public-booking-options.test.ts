@@ -44,9 +44,15 @@ describe("public booking options and availability", () => {
       priceMinorUnits: 1000,
       status: "inactive",
     });
+    batch.set(adminDb.doc(`tenants/${tenantId}/services/service-short`), {
+      name: "Quick service",
+      durationMinutes: 30,
+      priceMinorUnits: 2500,
+      status: "active",
+    });
     batch.set(adminDb.doc(`tenants/${tenantId}/professionals/professional-active`), {
       name: "Alex",
-      serviceIds: ["service-active"],
+      serviceIds: ["service-active", "service-short"],
       status: "active",
       email: "alex@private.example",
       role: "staff",
@@ -109,9 +115,15 @@ describe("public booking options and availability", () => {
           durationMinutes: 60,
           priceMinorUnits: 5000,
         },
+        {
+          id: "service-short",
+          name: "Quick service",
+          durationMinutes: 30,
+          priceMinorUnits: 2500,
+        },
       ],
       professionals: [
-        { id: "professional-active", name: "Alex", serviceIds: ["service-active"] },
+        { id: "professional-active", name: "Alex", serviceIds: ["service-active", "service-short"] },
       ],
     });
   });
@@ -127,36 +139,73 @@ describe("public booking options and availability", () => {
     const availability = await calculateAvailability(tenantId, {
       professionalId: "professional-active",
       serviceIds: ["service-active"],
-      date: "2026-01-05",
+      date: "2027-01-05",
     });
     expect(availability).toMatchObject({
-      date: "2026-01-05",
+      date: "2027-01-05",
       timeZone: "UTC",
       durationMinutes: 60,
       priceMinorUnits: 5000,
+      provisional: false,
     });
+  });
+
+  it("returns provisional times using the shortest active service compatible with the professional", async () => {
+    const availability = await calculateAvailability(tenantId, {
+      professionalId: "professional-active",
+      date: "2027-01-05",
+    });
+
+    expect(availability).toMatchObject({
+      date: "2027-01-05",
+      timeZone: "UTC",
+      durationMinutes: 30,
+      provisional: true,
+    });
+    expect("availableTimes" in availability && availability.availableTimes).toEqual(
+      expect.arrayContaining(["09:00", "11:30"]),
+    );
+    expect(availability).not.toHaveProperty("priceMinorUnits");
+  });
+
+  it("returns a 42-day availability calendar for the selected public professional", async () => {
+    const availability = await calculateAvailability(tenantId, {
+      professionalId: "professional-active",
+      startDate: "2027-01-03",
+      endDate: "2027-02-13",
+    });
+
+    expect(availability).toMatchObject({
+      timeZone: "UTC",
+      durationMinutes: 30,
+      provisional: true,
+      defaultProfessionalId: "professional-active",
+    });
+    if (!("days" in availability)) throw new Error("Expected availability calendar response.");
+    expect(availability.days).toHaveLength(42);
+    expect(availability.days.find((day) => day.date === "2027-01-05")?.availableTimes).toContain("09:00");
   });
 
   it("excludes occupied intervals and rejects a professional ineligible for the selected service", async () => {
     await adminDb.doc(`tenants/${tenantId}/appointments/occupied`).set({
       professionalId: "professional-active",
-      startAtUtc: Timestamp.fromDate(new Date("2026-01-05T09:30:00.000Z")),
-      endAtUtc: Timestamp.fromDate(new Date("2026-01-05T10:30:00.000Z")),
+      startAtUtc: Timestamp.fromDate(new Date("2027-01-05T09:30:00.000Z")),
+      endAtUtc: Timestamp.fromDate(new Date("2027-01-05T10:30:00.000Z")),
       status: "Scheduled",
     });
 
     const availability = await calculateAvailability(tenantId, {
       professionalId: "professional-active",
       serviceIds: ["service-active"],
-      date: "2026-01-05",
+      date: "2027-01-05",
     });
-    expect(availability.availableTimes).toEqual(["10:30", "10:45", "11:00"]);
+    expect("availableTimes" in availability ? availability.availableTimes : []).toEqual(["10:30", "10:45", "11:00"]);
 
     await expect(
       calculateAvailability(tenantId, {
         professionalId: "professional-active",
         serviceIds: ["service-inactive"],
-        date: "2026-01-05",
+        date: "2027-01-05",
       }),
     ).rejects.toThrow();
   });

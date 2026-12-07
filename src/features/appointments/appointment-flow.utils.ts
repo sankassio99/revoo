@@ -1,6 +1,10 @@
 import { formatDate } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locale";
-import type { AppointmentAvailability } from "@/features/appointments/appointment-flow.types";
+import type {
+  AppointmentAvailability,
+  AppointmentAvailabilityLoader,
+  AppointmentAvailabilityQuery,
+} from "@/features/appointments/appointment-flow.types";
 
 export function addCalendarDays(value: string, days: number) {
   const [year, month, day] = value.split("-").map(Number);
@@ -28,16 +32,11 @@ export function maskPhone(phone: string) {
   return `••• ${visible}`;
 }
 
-export async function fetchAppointmentAvailability(
+export const fetchAppointmentAvailability: AppointmentAvailabilityLoader = async (
   tenantId: string,
-  query: {
-    startDate: string;
-    endDate: string;
-    professionalId?: string;
-    serviceIds?: string[];
-  },
+  query: AppointmentAvailabilityQuery,
   signal: AbortSignal,
-) {
+) => {
   const params = new URLSearchParams({
     startDate: query.startDate,
     endDate: query.endDate,

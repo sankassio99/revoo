@@ -15,7 +15,7 @@ export type PublicBookingConfirmation = {
   status: string;
 };
 
-export function BookingConfirmation({ appointment }: { appointment: PublicBookingConfirmation }) {
+export function BookingConfirmation({ appointment, currency }: { appointment: PublicBookingConfirmation; currency: string }) {
   const { locale } = useLanguage();
   const localDate = appointment.localStart.slice(0, 10);
   const parsedDate = new Date(`${localDate}T00:00:00.000Z`);
@@ -38,7 +38,7 @@ export function BookingConfirmation({ appointment }: { appointment: PublicBookin
             {appointment.services.map((service, index) => (
               <div className="flex items-center justify-between gap-4 py-3 text-sm" key={`${service.name}-${index}`}>
                 <span className="font-medium text-ink">{service.name}<span className="ml-2 text-xs font-normal text-muted">{formatNumber(service.durationMinutes, locale)} {t("min")}</span></span>
-                <span className="text-muted">{formatCurrency(service.priceMinorUnits / 100, "EUR", locale)}</span>
+                <span className="text-muted">{formatCurrency(service.priceMinorUnits / 100, currency, locale)}</span>
               </div>
             ))}
           </dd>

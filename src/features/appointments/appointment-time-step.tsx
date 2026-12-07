@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconBolt, IconChevronDown, IconChevronRight, IconUser } from "@tabler/icons-react";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
-import { addCalendarDays, fetchAppointmentAvailability, formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
+import { addCalendarDays, formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
 import { AppointmentAvailabilityLoader } from "@/features/appointments/appointment-availability-loader";
 import type {
   AppointmentAvailability,
+  AppointmentAvailabilityLoader as AvailabilityLoader,
   AppointmentProfessionalOption,
 } from "@/features/appointments/appointment-flow.types";
 
@@ -24,6 +25,8 @@ export function AppointmentTimeStep({
   serviceIds,
   selectedTime,
   availabilityEpoch,
+  provisional = false,
+  loadAvailability,
   canChangeProfessional,
   onProfessionalChange,
   onTimeChange,
@@ -36,6 +39,8 @@ export function AppointmentTimeStep({
   serviceIds: string[];
   selectedTime: string;
   availabilityEpoch: number;
+  provisional?: boolean;
+  loadAvailability: AvailabilityLoader;
   canChangeProfessional: boolean;
   onProfessionalChange: (professionalId: string) => void;
   onTimeChange: (date: string, time: string) => void;
@@ -62,7 +67,7 @@ export function AppointmentTimeStep({
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchAppointmentAvailability(
+    void loadAvailability(
       tenantId,
       {
         startDate: date,
@@ -88,7 +93,7 @@ export function AppointmentTimeStep({
         }
       })
     return () => controller.abort();
-  }, [tenantId, date, endDate, professionalId, serviceIds, availabilityEpoch, onProfessionalChange, requestKey, t]);
+  }, [tenantId, date, endDate, professionalId, serviceIds, availabilityEpoch, onProfessionalChange, requestKey, loadAvailability, t]);
 
   const day = availability?.days.find((item) => item.date === date);
   const morning = day?.availableTimes.filter((time) => minutes(time) < 12 * 60) ?? [];
@@ -136,6 +141,7 @@ export function AppointmentTimeStep({
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-time-title">{t("What time?")}</h2>
         <p className="mt-1 text-sm text-muted">{formatCalendarDate(date, locale, { dateStyle: "full" })}</p>
       </div>
+      {provisional && <p className="rounded-xl bg-brand-soft p-3 text-sm text-ink">{t("Your selected time will be checked against the service duration.")}</p>}
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted">{t("Only free times are shown.")}</p>

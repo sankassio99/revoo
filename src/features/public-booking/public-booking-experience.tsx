@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { IconArrowLeft, IconMapPin } from "@tabler/icons-react";
+import { IconMapPin } from "@tabler/icons-react";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CoverHeader } from "@/components/ui/cover-header";
 import { HoursCard } from "@/components/ui/hours-card";
 import { SectionTitle } from "@/components/ui/section-title";
 import { ServiceRow } from "@/components/ui/service-row";
-import { LanguageSelector } from "@/features/i18n/language-selector";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { BookingSelection } from "@/features/public-booking/booking-selection";
 import type { PublicBookingOptions } from "@/features/public-booking/public-booking.types";
@@ -82,26 +80,7 @@ export function PublicBookingExperience({
   const t = (text: string) => translate(locale, text);
 
   if (view === "booking") {
-    return (
-      <main className="min-h-screen bg-[#f4f5f0] px-4 py-8 sm:px-8 sm:py-12">
-        <div className="mx-auto max-w-6xl">
-          <header className="mb-6 flex items-center justify-between gap-4">
-            <Button
-              leftIcon={<IconArrowLeft aria-hidden="true" stroke={1.5} />}
-              onClick={() => setView("studio")}
-              variant="ghost"
-            >
-              {t("Back to studio")}
-            </Button>
-            <LanguageSelector className="shrink-0" />
-          </header>
-          <BookingSelection options={options} tenantId={tenantId} />
-          <footer className="mt-10 text-center text-xs text-muted">
-            {t(`Times are shown in ${options.workspace.timeZone}.`)}
-          </footer>
-        </div>
-      </main>
-    );
+    return <BookingSelection onExit={() => setView("studio")} options={options} tenantId={tenantId} />;
   }
 
   return (

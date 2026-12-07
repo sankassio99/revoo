@@ -43,24 +43,31 @@ async function createWorkspace(page: Page) {
   });
   expect(serviceResponse.ok()).toBeTruthy();
   const { id: serviceId } = await serviceResponse.json() as { id: string };
+  const longServiceResponse = await page.request.post(`/api/workspaces/${tenantId}/catalog`, {
+    data: { kind: "service", value: { name: "Long service", durationMinutes: 60, priceMinorUnits: 9000 } },
+  });
+  expect(longServiceResponse.ok()).toBeTruthy();
+  const { id: longServiceId } = await longServiceResponse.json() as { id: string };
   const professionalResponse = await page.request.post(`/api/workspaces/${tenantId}/catalog`, {
-    data: { kind: "professional", value: { name: "Alex", serviceIds: [serviceId] } },
+    data: { kind: "professional", value: { name: "Alex", serviceIds: [serviceId, longServiceId] } },
   });
   expect(professionalResponse.ok()).toBeTruthy();
   const { id: professionalId } = await professionalResponse.json() as { id: string };
-  return { tenantId, ownerEmail, serviceId, professionalId };
+  return { tenantId, ownerEmail, serviceId, longServiceId, professionalId };
 }
 
-async function chooseBooking(page: Page, tenantId: string) {
-  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+async function chooseBooking(page: Page, tenantId: string, timeValue = "09:00", serviceName = "Consultation") {
   await page.goto(`/book/${tenantId}`);
-  await page.getByLabel("Professional").selectOption({ label: "Alex" });
-  await page.getByLabel("Consultation").check();
-  await page.getByLabel("Date").fill(tomorrow);
-  const time = page.getByRole("button", { name: "09:00", exact: true });
+  await page.getByRole("button", { name: /^Alex/ }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  const time = page.getByRole("button", { name: timeValue, exact: true });
   await expect(time).toBeVisible({ timeout: 15_000 });
   await time.click();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await page.getByRole("button", { name: new RegExp(`^${serviceName}`) }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -82,8 +89,14 @@ test("books an existing client found by email and shows matching confirmation de
   await chooseBooking(page, fixture.tenantId);
   await page.getByLabel("Email address").fill(fixture.ownerEmail);
   await page.getByRole("button", { name: "Continue with email" }).click();
-  await expect(page.getByText(/Welcome back, Owner Client/)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Continue to confirmation" }).click();
+  await expect(page.getByText("Owner Client", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByRole("heading", { name: "Is everything right?" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Service" }).click();
+  await expect(page.getByRole("heading", { name: "What will you do?" })).toBeVisible();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByText("Owner Client", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Continue/ }).click();
   await page.getByRole("button", { name: "Confirm appointment" }).click();
   await expect(page.getByRole("heading", { name: "Your appointment is booked" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Consultation")).toBeVisible();
@@ -99,9 +112,8 @@ test("registers a new client after an email lookup and keeps the booking choices
   await expect(page.getByText(/We couldn’t find a client profile/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Consultation/)).toBeVisible();
   await page.getByLabel("Name").fill("New Client");
-  await page.getByLabel("Phone").fill("+44 7700 900123");
   await page.getByRole("button", { name: "Save and continue" }).click();
-  await page.getByRole("button", { name: "Continue to confirmation" }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
   await page.getByRole("button", { name: "Confirm appointment" }).click();
   await expect(page.getByRole("heading", { name: "Your appointment is booked" })).toBeVisible({ timeout: 15_000 });
 });
@@ -118,6 +130,60 @@ test("returns to time selection when the chosen slot becomes stale", async ({ pa
   });
   await page.getByRole("button", { name: "Confirm appointment" }).click();
   await expect(page.getByText(/That time was just taken/)).toBeVisible();
-  await expect(page.getByText(/Choose another available time/)).toBeVisible();
-  await expect(page.getByLabel("Professional")).toHaveValue(fixture.professionalId);
+  await expect(page.getByRole("heading", { name: "What time?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Professional" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Date" })).toBeVisible();
+});
+
+test("preserves selected services when navigating back from client details", async ({ page }) => {
+  const fixture = await createWorkspace(page);
+  await chooseBooking(page, fixture.tenantId);
+
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(page.getByRole("heading", { name: "What will you do?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Consultation/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+});
+
+test("rechecks a provisional time after a longer service is selected", async ({ page }) => {
+  const fixture = await createWorkspace(page);
+  await chooseBooking(page, fixture.tenantId, "16:30", "Long service");
+
+  await expect(page.getByRole("heading", { name: "What time?" })).toBeVisible();
+  await expect(page.getByText(/These services do not fit at the selected time/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "16:00", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "16:00", exact: true }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByRole("heading", { name: "What will you do?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Long service/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("loads public availability only through the workspace-scoped public endpoint", async ({ page }) => {
+  const fixture = await createWorkspace(page);
+  const availabilityPaths: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/availability?")) availabilityPaths.push(new URL(request.url()).pathname);
+  });
+  await chooseBooking(page, fixture.tenantId);
+
+  expect(availabilityPaths.length).toBeGreaterThan(0);
+  expect(availabilityPaths.every((path) => path === `/api/public/workspaces/${fixture.tenantId}/availability`)).toBeTruthy();
+});
+
+test("shows the requested public step order on a narrow viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const fixture = await createWorkspace(page);
+  await page.goto(`/book/${fixture.tenantId}`);
+
+  const steps = page.getByRole("navigation", { name: "Appointment steps" }).getByRole("listitem");
+  await expect(steps.nth(0)).toContainText("Professional");
+  await expect(steps.nth(1)).toContainText("Date");
+  await expect(steps.nth(2)).toContainText("Time");
+  await expect(steps.nth(3)).toContainText("Service");
+  await expect(steps.nth(4)).toContainText("Client");
+  await expect(steps.nth(5)).toContainText("Confirm");
+  await expect(page.getByRole("button", { name: /^Alex/ })).toBeVisible();
+  await chooseBooking(page, fixture.tenantId);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });

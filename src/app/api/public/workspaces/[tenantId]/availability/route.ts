@@ -7,10 +7,14 @@ import { logger } from "@/lib/observability/logger";
 export async function GET(request: Request, context: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await context.params;
   const url = new URL(request.url);
+  const serviceIds = url.searchParams.getAll("serviceIds");
+  const date = url.searchParams.get("date");
   const parsed = publicAvailabilityQuerySchema.safeParse({
     professionalId: url.searchParams.get("professionalId"),
-    serviceIds: url.searchParams.getAll("serviceIds"),
-    date: url.searchParams.get("date"),
+    ...(serviceIds.length ? { serviceIds } : {}),
+    ...(date
+      ? { date }
+      : { startDate: url.searchParams.get("startDate"), endDate: url.searchParams.get("endDate") }),
   });
   if (!parsed.success) {
     return NextResponse.json({ error: "Choose a valid professional, service selection, and date." }, { status: 400 });

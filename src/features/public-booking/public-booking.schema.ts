@@ -25,11 +25,34 @@ export const publicLocalStartSchema = z.string().refine(
 );
 export const publicClientEmailSchema = z.string().trim().email().max(254);
 
-export const publicAvailabilityQuerySchema = z.object({
+const publicAvailabilityBaseSchema = z.object({
   professionalId: publicRecordIdSchema,
-  serviceIds: publicServiceIdsSchema,
-  date: publicDateSchema,
+  serviceIds: publicServiceIdsSchema.optional(),
 });
+
+const publicAvailabilityDateSchema = publicAvailabilityBaseSchema.extend({
+  date: publicDateSchema,
+}).strict();
+
+function isAvailabilityRangeWithinCalendarWindow(startDate: string, endDate: string) {
+  const start = Date.parse(`${startDate}T00:00:00.000Z`);
+  const end = Date.parse(`${endDate}T00:00:00.000Z`);
+  const days = (end - start) / 86_400_000;
+  return Number.isInteger(days) && days >= 0 && days <= 41;
+}
+
+const publicAvailabilityRangeSchema = publicAvailabilityBaseSchema.extend({
+  startDate: publicDateSchema,
+  endDate: publicDateSchema,
+}).strict().refine(
+  ({ startDate, endDate }) => isAvailabilityRangeWithinCalendarWindow(startDate, endDate),
+  { message: "Choose a valid date range of up to 42 days." },
+);
+
+export const publicAvailabilityQuerySchema = z.union([
+  publicAvailabilityDateSchema,
+  publicAvailabilityRangeSchema,
+]);
 
 export const publicAppointmentInputSchema = z.object({
   email: publicClientEmailSchema,
@@ -44,5 +67,5 @@ export const publicClientRegistrationSchema = z.object({
   phone: z.string().trim().min(7).max(24).refine(
     (value) => value.replace(/\D/g, "").length >= 7,
     "Enter a phone number with at least seven digits.",
-  ),
+  ).optional(),
 }).strict();
