@@ -496,7 +496,7 @@ export function WorkspaceOnboarding({
                           (professional) => professional.id === invitation.professionalId,
                         )?.name;
                         return (
-                          <li className="grid gap-3 rounded-2xl bg-white p-4" key={invitation.id}>
+                          <li className="grid gap-3 rounded-sm p-4" key={invitation.id}>
                             <div className="flex items-start gap-3">
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
@@ -585,7 +585,7 @@ export function WorkspaceOnboarding({
                   {customers.length ? (
                     <ul className="grid gap-3">
                       {customers.map((customer) => (
-                        <li className="flex items-center gap-3 rounded-2xl bg-white p-4" key={customer.id}>
+                        <li className="flex items-center gap-3 p-4" key={customer.id}>
                           <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
                             {customer.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
                           </span>
@@ -606,7 +606,7 @@ export function WorkspaceOnboarding({
                       ))}
                     </ul>
                   ) : (
-                    <p className="rounded-2xl bg-white px-4 py-6 text-xs text-muted">
+                    <p className="px-4 py-6 text-xs text-muted">
                       {translate(locale, "Customers you add will appear here.")}
                     </p>
                   )}
