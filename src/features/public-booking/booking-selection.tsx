@@ -250,7 +250,7 @@ export function BookingSelection({
           <h1 className="min-w-0 flex-1 text-left text-lg font-semibold tracking-[-0.03em]">{t("New appointment")}</h1>
           <LanguageSelector className="shrink-0" />
         </div>
-        <nav aria-label={t("Appointment steps")} className="mx-auto mt-3">
+        <nav aria-label={t("Appointment steps")} className="flex justify-center mx-auto mt-3">
           <ol className="flex flex-wrap items-center gap-1.5">
             {steps.map((item, index) => {
               const completed = index < currentIndex;

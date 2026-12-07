@@ -24,7 +24,7 @@ export function CatalogProfessionalSection({
   professionals,
   currentUserName,
   owner,
-  onboarding = true,
+  onboarding = false,
   onBusyChange,
   onSaved,
 }: {

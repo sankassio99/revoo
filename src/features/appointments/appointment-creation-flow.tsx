@@ -241,8 +241,8 @@ export function AppointmentCreationFlow({
             <p className="min-w-0 flex-1 text-left text-lg font-semibold tracking-[-0.03em] text-ink">{t("New appointment")}</p>
           </div>
           {step !== "complete" && (
-            <nav aria-label={t("Appointment steps")} className="mx-auto mt-3 max-w-2xl">
-              <ol className="flex flex-wrap items-center justify-start gap-x-1.5 gap-y-1">
+            <nav aria-label={t("Appointment steps")} className="flex justify-center mx-auto mt-3 max-w-2xl">
+              <ol className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
                 {flowSteps.map((item, index) => {
                   const currentIndex = stepIndex(step);
                   const completed = index < currentIndex;
