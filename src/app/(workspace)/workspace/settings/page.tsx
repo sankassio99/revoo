@@ -6,6 +6,7 @@ import {
   Storefront,
   UserCircleCheck,
   UsersFour,
+  UsersThree,
 } from "@phosphor-icons/react/dist/ssr";
 import { AppHeader } from "@/components/ui/app-header";
 import { ListRow } from "@/components/ui/list-row";
@@ -22,6 +23,13 @@ import { getPublicBookingPath } from "@/features/workspaces/workspace-onboarding
 export const dynamic = "force-dynamic";
 
 const settingsDestinations = [
+  {
+    title: "Your customers",
+    description: "Files, notes and history",
+    href: "/workspace/customers",
+    tone: "sun",
+    icon: <UsersThree />,
+  },
   {
     title: "Services",
     description: "Prices and durations",

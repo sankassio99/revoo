@@ -118,6 +118,7 @@ test("shows all settings hub destinations on mobile", async ({ page }) => {
   await expect(page.getByText("Navigation Test Studio", { exact: true })).toBeVisible();
 
   for (const destination of [
+    { label: "Your customers", href: "/workspace/customers" },
     { label: "Services", href: "/workspace/settings/catalog" },
     { label: "Reports", href: "/workspace/reports" },
     { label: "Professionals", href: "/workspace/settings/catalog" },
