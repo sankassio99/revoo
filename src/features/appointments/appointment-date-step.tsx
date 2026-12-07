@@ -6,6 +6,7 @@ import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { formatCalendarDate, getCalendarGridStart, addCalendarDays, fetchAppointmentAvailability } from "@/features/appointments/appointment-flow.utils";
 import type { AppointmentAvailabilityDay } from "@/features/appointments/appointment-flow.types";
+import { AppointmentAvailabilityLoader } from "@/features/appointments/appointment-availability-loader";
 
 function monthOf(value: string) {
   return value.slice(0, 7);
@@ -108,7 +109,8 @@ export function AppointmentDateStep({
   const monthLabel = formatCalendarDate(`${month}-01`, locale, { month: "long", year: "numeric" });
 
   return (
-    <section aria-labelledby="appointment-date-title" className="grid gap-4">
+    <section aria-busy={loading} aria-labelledby="appointment-date-title" className="grid gap-4">
+      {loading && <AppointmentAvailabilityLoader />}
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-date-title">{t("What day?")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Choose a day. Days without availability appear in grey.")}</p>

@@ -5,6 +5,7 @@ import { IconBolt, IconChevronDown, IconChevronRight, IconUser } from "@tabler/i
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { addCalendarDays, fetchAppointmentAvailability, formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
+import { AppointmentAvailabilityLoader } from "@/features/appointments/appointment-availability-loader";
 import type {
   AppointmentAvailability,
   AppointmentProfessionalOption,
@@ -129,7 +130,8 @@ export function AppointmentTimeStep({
   }
 
   return (
-    <section aria-labelledby="appointment-time-title" className="grid gap-4">
+    <section aria-busy={loading} aria-labelledby="appointment-time-title" className="grid gap-4">
+      {loading && <AppointmentAvailabilityLoader />}
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-time-title">{t("What time?")}</h2>
         <p className="mt-1 text-sm text-muted">{formatCalendarDate(date, locale, { dateStyle: "full" })}</p>
@@ -201,7 +203,6 @@ export function AppointmentTimeStep({
         </div>
       </div>
 
-      {loading && <p aria-live="polite" className="text-sm text-muted">{t("Loading availability…")}</p>}
       {error && <p aria-live="polite" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" role="alert">{error}</p>}
       {!loading && !error && professionalId && day?.availableTimes.length === 0 && (
         <p className="text-sm text-muted">{t("There are no free times on this day. Choose another date.")}</p>
