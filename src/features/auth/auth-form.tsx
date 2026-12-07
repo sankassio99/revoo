@@ -107,14 +107,14 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
         <LockKey size={19} weight="regular" />
       </div>
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-        {translate(locale, "Your workspace awaits")}
+        {translate(locale, "Your Revoo account")}
       </p>
       <h2 className="mt-3 text-3xl font-medium tracking-[-0.065em] text-ink sm:text-[2.6rem]">
-        {translate(locale, isRegistering ? "Begin with Revoo." : "Good to see you.")}
+        {translate(locale, isRegistering ? "Create your account." : "Good to see you.")}
       </h2>
       <p className="mt-3 text-sm leading-6 text-muted">
         {isRegistering
-          ? translate(locale, "Create an owner account to set up your first business workspace.")
+          ? translate(locale, "Create an account to get started with Revoo.")
           : translate(locale, "Sign in to get back to the people and plans in your day.")}
       </p>
 
@@ -180,7 +180,7 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
           disabled={isSubmitting}
           type="submit"
         >
-          {translate(locale, isSubmitting ? "One moment…" : isRegistering ? "Create owner account" : "Sign in")}
+          {translate(locale, isSubmitting ? "One moment…" : isRegistering ? "Create account" : "Sign in")}
           {!isSubmitting && (
             <ArrowRight className="transition-transform duration-300 group-hover:translate-x-0.5" size={16} />
           )}
@@ -201,7 +201,7 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
         }}
         type="button"
       >
-        {translate(locale, isRegistering ? "I already have an account" : "Create a new workspace")}
+        {translate(locale, isRegistering ? "I already have an account" : "Create an account")}
       </button>
 
       {!isRegistering && (
