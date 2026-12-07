@@ -75,6 +75,10 @@ describe("workspace dashboard and follow-up eligibility", () => {
       },
       communicationPreferences: { whatsappMarketing: "granted" },
     });
+    batch.set(tenant.collection("customers").doc("customer-archived"), {
+      name: "Archived customer",
+      isArchived: true,
+    });
 
     const appointments = tenant.collection("appointments");
     batch.set(appointments.doc("completed-with-charge"), {
@@ -132,6 +136,7 @@ describe("workspace dashboard and follow-up eligibility", () => {
     const overview = await getDashboardOverview(user, tenantId, "UTC", now);
 
     expect(overview.totalAppointments).toBe(5);
+    expect(overview.totalCustomers).toBe(3);
     expect(overview.statusCounts).toEqual({
       Scheduled: 1,
       Confirmed: 0,

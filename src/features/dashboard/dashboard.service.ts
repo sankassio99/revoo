@@ -154,7 +154,7 @@ export async function getDashboardOverview(
     adminDb
       .collection(`tenants/${tenantId}/customers`)
       .where("isArchived", "==", false)
-      .limit(1)
+      .count()
       .get(),
     adminDb.doc(`tenants/${tenantId}/settings/general`).get(),
   ]);
@@ -238,7 +238,7 @@ export async function getDashboardOverview(
     statusCounts,
     totalAppointments: today.size,
     revenueMinorUnits,
-    hasActiveCustomers: !activeCustomers.empty,
+    totalCustomers: activeCustomers.data().count,
     followUps: followUps.slice(0, 12),
     reactivationIntervalDays: validIntervalDays,
   };

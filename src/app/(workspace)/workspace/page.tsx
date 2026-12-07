@@ -90,6 +90,7 @@ export default async function WorkspaceHomePage() {
     appointments: todayAppointments,
     statusCounts,
     totalAppointments,
+    totalCustomers,
     revenueMinorUnits,
     followUps,
     localDate,
@@ -123,13 +124,14 @@ export default async function WorkspaceHomePage() {
             value={formatNumber(totalAppointments, locale)}
             caption={translate(locale, "on the calendar today")}
             tone="brand"
+            href="/workspace/appointments"
             className="min-h-[160px] p-5 [&>p:nth-of-type(1)]:text-[48px]"
           />
           <StatCard
-            label={translate(locale, "Confirmed")}
-            value={formatNumber(statusCounts.Confirmed, locale)}
-            caption={translate(locale, "ready to welcome")}
+            label={translate(locale, "Customers")}
+            value={formatNumber(totalCustomers, locale)}
             tone="leaf"
+            href="/workspace/customers"
             className="min-h-[160px] p-5 [&>p:nth-of-type(1)]:text-[48px]"
           />
           <StatCard
@@ -137,17 +139,20 @@ export default async function WorkspaceHomePage() {
             value={formatCurrency(revenueMinorUnits / 100, workspace.currency, locale)}
             caption={`${formatNumber(statusCounts.Completed, locale)} ${translate(locale, "completed today")}`}
             tone="sun"
+            href="/workspace/reports"
             className="min-h-[160px] p-5 [&>p:nth-of-type(1)]:text-[32px]"
           />
-          <StatCard
-            label={translate(locale, "Studio")}
-            value={translate(locale, "Manage your studio")}
-            caption={translate(locale, "Studio, services, and team")}
-            tone="ink"
-            href="/workspace/settings"
-            icon={<ArrowRight aria-hidden="true" size={16} />}
-            className="min-h-[160px] p-5"
-          />
+          {workspace.role !== "staff" && (
+            <StatCard
+              label={translate(locale, "Studio")}
+              value={translate(locale, "Manage your studio")}
+              caption={translate(locale, "Studio, services, and team")}
+              tone="ink"
+              href="/workspace/settings"
+              icon={<ArrowRight aria-hidden="true" size={16} />}
+              className="min-h-[160px] p-5"
+            />
+          )}
         </section>
 
         <section
