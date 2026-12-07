@@ -3,6 +3,7 @@ import {
   getPublicBookingPath,
   onboardingSteps,
 } from "@/features/workspaces/workspace-onboarding.schema";
+import { getDefaultOperatingHours } from "@/features/workspaces/workspace-settings.schema";
 import { workspaceInputSchema } from "@/lib/validation/common";
 
 describe("workspace onboarding", () => {
@@ -26,5 +27,25 @@ describe("workspace onboarding", () => {
       name: "Studio",
       currency: "EUR",
     }).timeZone).toBe("UTC");
+  });
+
+  it("opens Monday through Saturday by default and closes Sunday", () => {
+    const hours = getDefaultOperatingHours();
+
+    expect(hours.sunday.closed).toBe(true);
+    for (const day of [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+    ] as const) {
+      expect(hours[day]).toEqual({
+        closed: false,
+        open: "09:00",
+        close: "17:00",
+      });
+    }
   });
 });

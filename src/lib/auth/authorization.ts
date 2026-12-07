@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
 import { tenantIdSchema } from "@/lib/validation/common";
+import { getDefaultOperatingHours } from "@/features/workspaces/workspace-settings.schema";
 
 export type WorkspaceRole = "owner" | "staff";
 
@@ -210,7 +211,7 @@ export async function createWorkspace(
     transaction.create(tenantRef.collection("settings").doc("general"), {
       currency: input.currency,
       timeZone: input.timeZone,
-      operatingHours: {},
+      operatingHours: getDefaultOperatingHours(),
       reminderSettings: { enabled: false, intervalsMinutes: [] },
       reactivationIntervalDays: 90,
       createdAt: FieldValue.serverTimestamp(),

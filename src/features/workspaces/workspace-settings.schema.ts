@@ -43,3 +43,16 @@ export const workspaceSettingsInputSchema = z.object({
 });
 
 export type WorkspaceSettingsInput = z.infer<typeof workspaceSettingsInputSchema>;
+
+export function getDefaultOperatingHours(): WorkspaceSettingsInput["operatingHours"] {
+  const weekdayHours = { open: "09:00", close: "17:00" };
+  return {
+    sunday: { closed: true, ...weekdayHours },
+    monday: { closed: false, ...weekdayHours },
+    tuesday: { closed: false, ...weekdayHours },
+    wednesday: { closed: false, ...weekdayHours },
+    thursday: { closed: false, ...weekdayHours },
+    friday: { closed: false, ...weekdayHours },
+    saturday: { closed: false, ...weekdayHours },
+  };
+}

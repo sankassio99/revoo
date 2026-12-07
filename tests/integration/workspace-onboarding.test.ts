@@ -52,6 +52,15 @@ describe("workspace bootstrap", () => {
     expect(member.data()).toMatchObject({ role: "owner", status: "active" });
     expect(userMembership.data()).toMatchObject({ tenantId, status: "active" });
     expect(settings.data()).toMatchObject({
+      operatingHours: {
+        sunday: { closed: true, open: "09:00", close: "17:00" },
+        monday: { closed: false, open: "09:00", close: "17:00" },
+        tuesday: { closed: false, open: "09:00", close: "17:00" },
+        wednesday: { closed: false, open: "09:00", close: "17:00" },
+        thursday: { closed: false, open: "09:00", close: "17:00" },
+        friday: { closed: false, open: "09:00", close: "17:00" },
+        saturday: { closed: false, open: "09:00", close: "17:00" },
+      },
       reminderSettings: { enabled: false, intervalsMinutes: [] },
       reactivationIntervalDays: 90,
     });
