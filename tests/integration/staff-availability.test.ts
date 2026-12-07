@@ -10,6 +10,12 @@ const user: SessionUser = {
   displayName: "Availability Owner",
   emailVerified: true,
 };
+const staffUser: SessionUser = {
+  uid: "staff-availability-member",
+  email: "staff-availability@example.test",
+  displayName: "Assigned Staff",
+  emailVerified: true,
+};
 
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 let tenantId = "";
@@ -23,6 +29,12 @@ describe("staff appointment availability", () => {
     batch.set(tenant.collection("members").doc(user.uid), {
       userId: user.uid,
       role: "owner",
+      status: "active",
+      professionalId: "professional-one",
+    });
+    batch.set(tenant.collection("members").doc(staffUser.uid), {
+      userId: staffUser.uid,
+      role: "staff",
       status: "active",
       professionalId: "professional-one",
     });
@@ -110,5 +122,20 @@ describe("staff appointment availability", () => {
       professionalId: "professional-two",
       serviceIds: ["service-one"],
     })).rejects.toThrow("not assigned to every selected service");
+  });
+
+  it("limits staff availability to their assigned professional", async () => {
+    const result = await calculateStaffAvailability(staffUser, tenantId, {
+      startDate: "2026-12-07",
+      endDate: "2026-12-07",
+    });
+    expect(result.defaultProfessionalId).toBe("professional-one");
+    expect(result.days[0].availableProfessionalIds).toEqual(["professional-one"]);
+
+    await expect(calculateStaffAvailability(staffUser, tenantId, {
+      startDate: "2026-12-07",
+      endDate: "2026-12-07",
+      professionalId: "professional-two",
+    })).rejects.toThrow("assigned professional");
   });
 });

@@ -7,6 +7,8 @@ import {
   getCustomer,
 } from "@/features/customers/customer.service";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
+import { getActiveWorkspaceProfessional } from "@/lib/auth/authorization";
+import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional-assignment-notice";
 import { getSessionUser } from "@/lib/auth/session";
 import { formatLocalDate, formatLocalTime } from "@/lib/domain/time";
 import { notFound, redirect } from "next/navigation";
@@ -24,10 +26,17 @@ export default async function CustomerProfilePage({ params }: PageProps) {
   const locale = await getRequestLocale();
   if (!workspace) notFound();
   const { customerId } = await params;
-  const [customer, appointments] = await Promise.all([
+  const [customer, assignedProfessional] = await Promise.all([
     getCustomer(user, workspace.tenantId, customerId),
-    getCustomerAppointmentHistory(user, workspace.tenantId, customerId),
+    workspace.role === "staff"
+      ? getActiveWorkspaceProfessional(user, workspace.tenantId)
+      : Promise.resolve(null),
   ]);
+  const appointments = customer && (
+    workspace.role === "owner" || assignedProfessional
+  )
+    ? await getCustomerAppointmentHistory(user, workspace.tenantId, customerId)
+    : [];
   if (!customer || !appointments) notFound();
 
   return (
@@ -122,8 +131,14 @@ export default async function CustomerProfilePage({ params }: PageProps) {
             </ul>
           ) : (
             <div className="mt-5 border-y border-line py-8">
-              <p className="text-sm font-medium text-ink">{translate(locale, "A fresh start")}</p>
-              <p className="mt-1 text-xs leading-5 text-muted">{translate(locale, "Appointments with")} {customer.name} {translate(locale, "will be kept here.")}</p>
+              {workspace.role === "staff" && !assignedProfessional ? (
+                <ProfessionalAssignmentNotice locale={locale} />
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-ink">{translate(locale, "A fresh start")}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">{translate(locale, "Appointments with")} {customer.name} {translate(locale, "will be kept here.")}</p>
+                </>
+              )}
             </div>
           )}
         </section>

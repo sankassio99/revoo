@@ -5,6 +5,7 @@ import {
   updateCustomer,
 } from "@/features/customers/customer.service";
 import { getSessionUser } from "@/lib/auth/session";
+import { WorkspaceProfessionalAccessError } from "@/lib/auth/authorization";
 import { logger } from "@/lib/observability/logger";
 
 type RouteContext = { params: Promise<{ tenantId: string; customerId: string }> };
@@ -22,7 +23,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
       : NextResponse.json({ error: "Customer not found." }, { status: 404 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown failure";
-    const forbidden = message.includes("do not have access");
+    const forbidden =
+      message.includes("do not have access") ||
+      error instanceof WorkspaceProfessionalAccessError;
     if (!forbidden) logger.error("customer.appointments_list_failed", { tenantId, userId: user.uid, message });
     return NextResponse.json(
       { error: forbidden ? message : "Customer appointments could not be loaded." },
@@ -72,7 +75,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       ? 400
       : message === "Customer not found."
         ? 404
-        : message.includes("do not have access")
+        : message.includes("do not have access") ||
+            error instanceof WorkspaceProfessionalAccessError
           ? 403
           : 500;
     if (status === 500) {

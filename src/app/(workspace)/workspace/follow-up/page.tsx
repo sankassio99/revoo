@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ChatCircleDots } from "@phosphor-icons/react/dist/ssr";
 import { getFollowUpCustomers } from "@/features/dashboard/dashboard.service";
+import { getActiveWorkspaceProfessional } from "@/lib/auth/authorization";
+import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional-assignment-notice";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
 import { getSessionUser } from "@/lib/auth/session";
 import { formatLocalDate } from "@/lib/domain/time";
@@ -22,6 +24,21 @@ export default async function FollowUpPage() {
         <h1 className="text-3xl font-medium tracking-[-0.06em] text-ink">{translate(locale, "Follow-up")}</h1>
         <p className="mt-2 text-sm text-muted">{translate(locale, "Create a workspace to see customers who may be due for a return visit.")}</p>
       </section>
+    );
+  }
+  if (
+    workspace.role === "staff" &&
+    !(await getActiveWorkspaceProfessional(user, workspace.tenantId))
+  ) {
+    return (
+      <div className="page-reveal">
+        <h1 className="text-3xl font-medium tracking-[-0.065em] text-ink">
+          {translate(locale, "Follow-up")}
+        </h1>
+        <div className="mt-6">
+          <ProfessionalAssignmentNotice locale={locale} />
+        </div>
+      </div>
     );
   }
   const { intervalDays, customers } = await getFollowUpCustomers(user, workspace.tenantId);

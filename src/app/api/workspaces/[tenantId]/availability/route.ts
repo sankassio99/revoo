@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { calculateStaffAvailability, StaffAvailabilityError } from "@/features/appointments/staff-availability.service";
 import { getSessionUser } from "@/lib/auth/session";
+import { WorkspaceProfessionalAccessError } from "@/lib/auth/authorization";
 import { logger } from "@/lib/observability/logger";
 
 type RouteContext = { params: Promise<{ tenantId: string }> };
@@ -28,7 +29,8 @@ export async function GET(request: Request, { params }: RouteContext) {
     const message = error instanceof Error ? error.message : "Unknown failure";
     const status = error instanceof StaffAvailabilityError
       ? error.status
-      : message.includes("do not have access")
+      : message.includes("do not have access") ||
+          error instanceof WorkspaceProfessionalAccessError
         ? 403
         : 500;
     if (status === 500) {

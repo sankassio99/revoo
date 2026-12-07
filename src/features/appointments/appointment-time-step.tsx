@@ -23,6 +23,7 @@ export function AppointmentTimeStep({
   serviceIds,
   selectedTime,
   availabilityEpoch,
+  canChangeProfessional,
   onProfessionalChange,
   onTimeChange,
   onCanContinue,
@@ -34,6 +35,7 @@ export function AppointmentTimeStep({
   serviceIds: string[];
   selectedTime: string;
   availabilityEpoch: number;
+  canChangeProfessional: boolean;
   onProfessionalChange: (professionalId: string) => void;
   onTimeChange: (date: string, time: string) => void;
   onCanContinue: (canContinue: boolean) => void;
@@ -135,22 +137,33 @@ export function AppointmentTimeStep({
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted">{t("Only free times are shown.")}</p>
-        <label className="relative block shrink-0" htmlFor="appointment-professional">
-          <span className="sr-only">{t("Professional")}</span>
-          <IconUser aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand" size={16} />
-          <select
-            className="h-9 max-w-[190px] appearance-none rounded-full border border-line/70 bg-white py-1 pl-8 pr-8 text-xs font-medium text-ink outline-none focus:border-brand"
-            id="appointment-professional"
-            onChange={(event) => onProfessionalChange(event.target.value)}
-            value={professionalId}
+        {canChangeProfessional ? (
+          <label className="relative block shrink-0" htmlFor="appointment-professional">
+            <span className="sr-only">{t("Professional")}</span>
+            <IconUser aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand" size={16} />
+            <select
+              className="h-9 max-w-[190px] appearance-none rounded-full border border-line/70 bg-white py-1 pl-8 pr-8 text-xs font-medium text-ink outline-none focus:border-brand"
+              id="appointment-professional"
+              onChange={(event) => onProfessionalChange(event.target.value)}
+              value={professionalId}
+            >
+              <option value="">{t("Choose a professional")}</option>
+              {compatibleProfessionals.map((professional: AppointmentProfessionalOption) => (
+                <option key={professional.id} value={professional.id}>{professional.name}</option>
+              ))}
+            </select>
+            <IconChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" size={14} />
+          </label>
+        ) : (
+          <div
+            aria-label={t("Assigned professional")}
+            className="flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-line/70 bg-white px-3 text-xs font-medium text-ink"
+            role="group"
           >
-            <option value="">{t("Choose a professional")}</option>
-            {compatibleProfessionals.map((professional: AppointmentProfessionalOption) => (
-              <option key={professional.id} value={professional.id}>{professional.name}</option>
-            ))}
-          </select>
-          <IconChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" size={14} />
-        </label>
+            <IconUser aria-hidden="true" className="text-brand" size={16} />
+            {professionals.find((professional) => professional.id === professionalId)?.name}
+          </div>
+        )}
       </div>
 
       {nextSlot && professionalId && (

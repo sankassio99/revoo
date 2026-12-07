@@ -4,7 +4,6 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
 import {
-  requireWorkspaceMember,
   requireWorkspaceOwner,
 } from "@/lib/auth/authorization";
 import {
@@ -24,7 +23,7 @@ const weekdayNames = [
 ] as const;
 
 export async function getWorkspaceSettings(user: SessionUser, tenantId: string) {
-  await requireWorkspaceMember(user, tenantId);
+  await requireWorkspaceOwner(user, tenantId);
   const [workspace, settings] = await Promise.all([
     adminDb.doc(`tenants/${tenantId}`).get(),
     adminDb.doc(`tenants/${tenantId}/settings/general`).get(),

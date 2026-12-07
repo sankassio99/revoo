@@ -1,21 +1,71 @@
 import "server-only";
 
-import { Timestamp } from "firebase-admin/firestore";
+import { FieldPath, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
 import type { Locale } from "@/lib/i18n/locale";
-import { requireWorkspaceMember } from "@/lib/auth/authorization";
+import {
+  requireWorkspaceProfessional,
+} from "@/lib/auth/authorization";
 import { formatLocalDate, getLocalDayBounds } from "@/lib/domain/time";
 
 async function loadFollowUpCustomers(
   tenantId: string,
   intervalDays: number,
   now: Date,
+  professionalId?: string,
 ) {
   const dueBefore = Timestamp.fromMillis(
     now.getTime() - intervalDays * 24 * 60 * 60 * 1000,
   );
   const customers = adminDb.collection(`tenants/${tenantId}/customers`);
+  if (professionalId) {
+    const visitField = new FieldPath("lastVisitByProfessional", professionalId);
+    const eligibleCustomers: Array<{
+      id: string;
+      name: string;
+      lastVisitAt: Date;
+      marketingAllowed: boolean;
+    }> = [];
+    let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+
+    while (eligibleCustomers.length < 100) {
+      let query = customers
+        .where(visitField, "<=", dueBefore)
+        .orderBy(visitField, "asc")
+        .limit(100);
+      if (cursor) query = query.startAfter(cursor);
+      const snapshot = await query.get();
+      for (const customer of snapshot.docs) {
+        const data = customer.data();
+        if (data.isArchived === true || data.archivedAt !== undefined) continue;
+        const lastVisitAt = customer.get(visitField);
+        if (!(lastVisitAt instanceof Timestamp)) continue;
+        const preferences = data.communicationPreferences ?? {};
+        const phoneAvailable =
+          typeof data.phone === "string" && data.phone.replace(/\D/g, "").length >= 7;
+        const emailAvailable = typeof data.email === "string" && data.email.length > 3;
+        const marketingAllowed =
+          (preferences.whatsappMarketing === "granted" && phoneAvailable) ||
+          (preferences.emailMarketing === "granted" && emailAvailable);
+        if (!marketingAllowed) continue;
+        eligibleCustomers.push({
+          id: customer.id,
+          name: typeof data.name === "string" ? data.name : "Customer",
+          lastVisitAt: lastVisitAt.toDate(),
+          marketingAllowed,
+        });
+        if (eligibleCustomers.length === 100) break;
+      }
+      if (snapshot.size < 100 || !snapshot.docs.length) break;
+      cursor = snapshot.docs[snapshot.docs.length - 1];
+    }
+
+    return eligibleCustomers.sort(
+      (first, second) => first.lastVisitAt.getTime() - second.lastVisitAt.getTime(),
+    );
+  }
+
   const [whatsappResults, emailResults] = await Promise.all([
     customers
       .where("isArchived", "==", false)
@@ -68,12 +118,17 @@ export async function getFollowUpCustomers(
   tenantId: string,
   now = new Date(),
 ) {
-  await requireWorkspaceMember(user, tenantId);
+  const membership = await requireWorkspaceProfessional(user, tenantId);
   const settings = await adminDb.doc(`tenants/${tenantId}/settings/general`).get();
   const configuredDays = settings.get("reactivationIntervalDays");
   const intervalDays =
     Number.isSafeInteger(configuredDays) && configuredDays > 0 ? configuredDays : 90;
-  const customers = await loadFollowUpCustomers(tenantId, intervalDays, now);
+  const customers = await loadFollowUpCustomers(
+    tenantId,
+    intervalDays,
+    now,
+    membership.role === "staff" ? membership.professionalId : undefined,
+  );
   return { intervalDays, customers };
 }
 
@@ -84,15 +139,18 @@ export async function getDashboardOverview(
   now = new Date(),
   locale: Locale = "en",
 ) {
-  await requireWorkspaceMember(user, tenantId);
+  const membership = await requireWorkspaceProfessional(user, tenantId);
   const { start, end } = getLocalDayBounds(now, timeZone);
+  let todayQuery = adminDb
+    .collection(`tenants/${tenantId}/appointments`)
+    .where("startAtUtc", ">=", Timestamp.fromDate(start))
+    .where("startAtUtc", "<", Timestamp.fromDate(end))
+    .orderBy("startAtUtc");
+  if (membership.role === "staff") {
+    todayQuery = todayQuery.where("professionalId", "==", membership.professionalId);
+  }
   const [today, activeCustomers, settings] = await Promise.all([
-    adminDb
-      .collection(`tenants/${tenantId}/appointments`)
-      .where("startAtUtc", ">=", Timestamp.fromDate(start))
-      .where("startAtUtc", "<", Timestamp.fromDate(end))
-      .orderBy("startAtUtc")
-      .get(),
+    todayQuery.get(),
     adminDb
       .collection(`tenants/${tenantId}/customers`)
       .where("isArchived", "==", false)
@@ -125,7 +183,12 @@ export async function getDashboardOverview(
   const intervalDays = settings.get("reactivationIntervalDays");
   const validIntervalDays =
     Number.isSafeInteger(intervalDays) && intervalDays > 0 ? intervalDays : 90;
-  const followUps = await loadFollowUpCustomers(tenantId, validIntervalDays, now);
+  const followUps = await loadFollowUpCustomers(
+    tenantId,
+    validIntervalDays,
+    now,
+    membership.role === "staff" ? membership.professionalId : undefined,
+  );
 
   const visibleAppointments = today.docs.slice(0, 8);
   const customerIds = [...new Set(

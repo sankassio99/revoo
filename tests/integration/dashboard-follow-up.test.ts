@@ -10,6 +10,12 @@ const user: SessionUser = {
   displayName: "Dashboard Owner",
   emailVerified: true,
 };
+const staffUser: SessionUser = {
+  uid: "dashboard-test-staff",
+  email: "dashboard-staff@example.test",
+  displayName: "Dashboard Staff",
+  emailVerified: true,
+};
 const now = new Date("2025-06-15T12:00:00.000Z");
 let tenantId = "";
 
@@ -20,6 +26,19 @@ describe("workspace dashboard and follow-up eligibility", () => {
     const batch = adminDb.batch();
     batch.set(tenant, { name: "Dashboard studio", currency: "EUR", timeZone: "UTC" });
     batch.set(tenant.collection("members").doc(user.uid), { role: "owner", status: "active" });
+    batch.set(tenant.collection("members").doc(staffUser.uid), {
+      role: "staff",
+      status: "active",
+      professionalId: "professional-1",
+    });
+    batch.set(tenant.collection("professionals").doc("professional-1"), {
+      name: "Professional One",
+      status: "active",
+    });
+    batch.set(tenant.collection("professionals").doc("professional-2"), {
+      name: "Professional Two",
+      status: "active",
+    });
     batch.set(tenant.collection("settings").doc("general"), {
       timeZone: "UTC",
       reactivationIntervalDays: 30,
@@ -29,7 +48,11 @@ describe("workspace dashboard and follow-up eligibility", () => {
       phone: "+15551234567",
       email: null,
       isArchived: false,
-      lastVisitAt: Timestamp.fromDate(new Date("2025-05-01T10:00:00.000Z")),
+      lastVisitAt: Timestamp.fromDate(new Date("2025-06-01T10:00:00.000Z")),
+      lastVisitByProfessional: {
+        "professional-1": Timestamp.fromDate(new Date("2025-05-01T10:00:00.000Z")),
+        "professional-2": Timestamp.fromDate(new Date("2025-06-01T10:00:00.000Z")),
+      },
       communicationPreferences: { whatsappMarketing: "granted" },
     });
     batch.set(tenant.collection("customers").doc("customer-no-consent"), {
@@ -37,6 +60,9 @@ describe("workspace dashboard and follow-up eligibility", () => {
       phone: "+15551234568",
       isArchived: false,
       lastVisitAt: Timestamp.fromDate(new Date("2025-05-01T10:00:00.000Z")),
+      lastVisitByProfessional: {
+        "professional-1": Timestamp.fromDate(new Date("2025-05-01T10:00:00.000Z")),
+      },
       communicationPreferences: { whatsappMarketing: "denied" },
     });
     batch.set(tenant.collection("customers").doc("customer-recent"), {
@@ -44,6 +70,9 @@ describe("workspace dashboard and follow-up eligibility", () => {
       phone: "+15551234569",
       isArchived: false,
       lastVisitAt: Timestamp.fromDate(new Date("2025-06-01T10:00:00.000Z")),
+      lastVisitByProfessional: {
+        "professional-1": Timestamp.fromDate(new Date("2025-06-01T10:00:00.000Z")),
+      },
       communicationPreferences: { whatsappMarketing: "granted" },
     });
 
@@ -82,6 +111,15 @@ describe("workspace dashboard and follow-up eligibility", () => {
       status: "Cancelled",
       serviceSnapshot: { priceMinorUnits: 9000 },
     });
+    batch.set(appointments.doc("other-professional"), {
+      customerId: "customer-recent",
+      professionalId: "professional-2",
+      startAtUtc: Timestamp.fromDate(new Date("2025-06-15T13:00:00.000Z")),
+      endAtUtc: Timestamp.fromDate(new Date("2025-06-15T14:00:00.000Z")),
+      status: "Completed",
+      amountChargedMinorUnits: 900,
+      serviceSnapshot: { priceMinorUnits: 900 },
+    });
     await batch.commit();
   });
 
@@ -93,22 +131,35 @@ describe("workspace dashboard and follow-up eligibility", () => {
   it("counts each status and calculates revenue from completed appointments only", async () => {
     const overview = await getDashboardOverview(user, tenantId, "UTC", now);
 
-    expect(overview.totalAppointments).toBe(4);
+    expect(overview.totalAppointments).toBe(5);
     expect(overview.statusCounts).toEqual({
       Scheduled: 1,
       Confirmed: 0,
-      Completed: 2,
+      Completed: 3,
       Cancelled: 1,
       NoShow: 0,
     });
-    expect(overview.revenueMinorUnits).toBe(5400);
+    expect(overview.revenueMinorUnits).toBe(6300);
   });
 
-  it("returns only past-visit customers with current marketing permission", async () => {
-    const overview = await getDashboardOverview(user, tenantId, "UTC", now);
+  it("keeps owner follow-up workspace-wide and scopes staff follow-up by professional", async () => {
+    const ownerOverview = await getDashboardOverview(user, tenantId, "UTC", now);
+    const staffOverview = await getDashboardOverview(staffUser, tenantId, "UTC", now);
 
-    expect(overview.followUps.map((customer) => customer.id)).toContain("customer-follow-up");
-    expect(overview.followUps.map((customer) => customer.id)).not.toContain("customer-no-consent");
-    expect(overview.followUps.map((customer) => customer.id)).not.toContain("customer-recent");
+    expect(ownerOverview.followUps.map((customer) => customer.id)).not.toContain("customer-follow-up");
+    expect(staffOverview.followUps.map((customer) => customer.id)).toContain("customer-follow-up");
+    expect(staffOverview.followUps.map((customer) => customer.id)).not.toContain("customer-no-consent");
+    expect(staffOverview.followUps.map((customer) => customer.id)).not.toContain("customer-recent");
+  });
+
+  it("scopes staff dashboard metrics and appointment previews", async () => {
+    const overview = await getDashboardOverview(staffUser, tenantId, "UTC", now);
+
+    expect(overview.totalAppointments).toBe(4);
+    expect(overview.statusCounts.Completed).toBe(2);
+    expect(overview.revenueMinorUnits).toBe(5400);
+    expect(overview.appointments.every((appointment) =>
+      appointment.professional === "Professional One",
+    )).toBe(true);
   });
 });

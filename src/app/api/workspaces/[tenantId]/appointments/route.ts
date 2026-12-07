@@ -4,6 +4,7 @@ import {
   updateAppointment,
 } from "@/features/appointments/appointment.service";
 import { getSessionUser } from "@/lib/auth/session";
+import { WorkspaceProfessionalAccessError } from "@/lib/auth/authorization";
 import { logger } from "@/lib/observability/logger";
 
 type RouteContext = { params: Promise<{ tenantId: string }> };
@@ -55,7 +56,10 @@ function appointmentError(
   operation: "create" | "update",
 ) {
   const message = error instanceof Error ? error.message : "Unknown failure";
-  const forbidden = message.includes("do not have access");
+  const forbidden =
+    message.includes("do not have access") ||
+    message.includes("Only workspace owners") ||
+    error instanceof WorkspaceProfessionalAccessError;
   const notFound = message === "Appointment not found.";
   const conflict = message.includes("overlapping appointment");
   const invalid =

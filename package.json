@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "test:performance": "vitest run tests/performance",
     "test:recovery": "node scripts/verify-recovery.mjs",
+    "backfill:professional-last-visits": "node scripts/backfill-professional-last-visits.ts",
     "emulators": "firebase emulators:start --project demo-revoo-crm --only auth,firestore",
     "check": "npm run typecheck && npm run lint && npm run test:unit",
     "setup:firebase": "node scripts/setup-firebase.js"

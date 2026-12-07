@@ -84,6 +84,7 @@ export default async function WorkspaceSettingsPage() {
       </section>
     );
   }
+  if (workspace.role !== "owner") redirect("/workspace");
 
   const { customers } = await getFollowUpCustomers(user, workspace.tenantId);
 

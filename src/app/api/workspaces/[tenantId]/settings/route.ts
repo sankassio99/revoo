@@ -16,7 +16,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
     return NextResponse.json(await getWorkspaceSettings(user, tenantId));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown failure";
-    const forbidden = message.includes("do not have access");
+    const forbidden =
+      message.includes("do not have access") ||
+      message.includes("Only workspace owners");
     if (!forbidden) logger.error("workspace.settings_read_failed", { tenantId, userId: user.uid, message });
     return NextResponse.json(
       { error: forbidden ? message : "Workspace settings could not be loaded." },

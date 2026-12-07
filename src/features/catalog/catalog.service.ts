@@ -15,21 +15,38 @@ import {
 } from "@/features/catalog/catalog.schema";
 
 export async function listCatalog(user: SessionUser, tenantId: string) {
-  await requireWorkspaceMember(user, tenantId);
+  const membership = await requireWorkspaceMember(user, tenantId);
   const [services, professionals] = await Promise.all([
     adminDb.collection(`tenants/${tenantId}/services`).orderBy("name").get(),
-    adminDb.collection(`tenants/${tenantId}/professionals`).orderBy("name").get(),
+    membership.role === "owner"
+      ? adminDb.collection(`tenants/${tenantId}/professionals`).orderBy("name").get()
+      : membership.professionalId
+        ? adminDb.doc(
+            `tenants/${tenantId}/professionals/${membership.professionalId}`,
+          ).get()
+        : Promise.resolve(null),
   ]);
 
   return {
-    services: services.docs.map((service) => ({
+    services: services.docs
+      .filter((service) =>
+        membership.role === "owner" || service.get("status") !== "inactive",
+      )
+      .map((service) => ({
       id: service.id,
       name: String(service.get("name") ?? "Service"),
       durationMinutes: Number(service.get("durationMinutes") ?? 0),
       priceMinorUnits: Number(service.get("priceMinorUnits") ?? 0),
       status: service.get("status") === "inactive" ? ("inactive" as const) : ("active" as const),
     })),
-    professionals: professionals.docs.map((professional) => ({
+    professionals: (professionals === null
+      ? []
+      : "docs" in professionals
+        ? professionals.docs
+        : professionals.exists && professionals.get("status") !== "inactive"
+          ? [professionals]
+          : []
+    ).map((professional) => ({
       id: professional.id,
       name: String(professional.get("name") ?? "Professional"),
       serviceIds: Array.isArray(professional.get("serviceIds"))

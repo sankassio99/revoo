@@ -11,6 +11,8 @@ import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
 import { getSessionUser } from "@/lib/auth/session";
 import { formatLocalDate, formatLocalTime } from "@/lib/domain/time";
 import { getDashboardOverview } from "@/features/dashboard/dashboard.service";
+import { getActiveWorkspaceProfessional } from "@/lib/auth/authorization";
+import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional-assignment-notice";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
 import { formatCurrency, formatNumber } from "@/lib/i18n/format";
@@ -57,6 +59,20 @@ export default async function WorkspaceHomePage() {
               <span className="text-xs text-muted">{translate(locale, label)}</span>
             </div>
           ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (
+    workspace.role === "staff" &&
+    !(await getActiveWorkspaceProfessional(user, workspace.tenantId))
+  ) {
+    return (
+      <section className="page-reveal">
+        <PageHeader title={translate(locale, "Dashboard")} />
+        <div className="mt-6">
+          <ProfessionalAssignmentNotice locale={locale} />
         </div>
       </section>
     );

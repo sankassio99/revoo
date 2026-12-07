@@ -25,6 +25,7 @@ export type WorkspaceSummary = {
   tenantId: string;
   name: string;
   role: WorkspaceRole;
+  professionalId: string | null;
 };
 
 export async function AppFrame({
@@ -70,7 +71,7 @@ export async function AppFrame({
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarNav tenantId={activeTenantId} />
+          <SidebarNav role={active?.role ?? null} tenantId={activeTenantId} />
         </SidebarContent>
 
         <SidebarFooter className="border-t border-white/12 px-4 pb-4 pt-3">
@@ -128,13 +129,21 @@ export async function AppFrame({
         </div>
 
         <WorkspaceBottomNav
-          items={[
-            { key: "home", label: translate(locale, "Overview"), icon: <IconHome aria-hidden="true" stroke={1.5} />, href: "/workspace" },
-            { key: "calendar", label: translate(locale, "Appointments"), icon: <IconCalendar aria-hidden="true" stroke={1.5} />, href: "/workspace/appointments" },
-            { key: "customers", label: translate(locale, "Customers"), icon: <IconUsers aria-hidden="true" stroke={1.5} />, href: "/workspace/customers" },
-            { key: "reports", label: translate(locale, "Reports"), icon: <IconChartBar aria-hidden="true" stroke={1.5} />, href: "/workspace/reports" },
-            { key: "settings", label: translate(locale, "Settings"), icon: <IconSettings aria-hidden="true" stroke={1.5} />, href: "/workspace/settings" },
-          ]}
+          items={active?.role === "staff"
+            ? [
+                { key: "home", label: translate(locale, "Overview"), icon: <IconHome aria-hidden="true" stroke={1.5} />, href: "/workspace" },
+                { key: "calendar", label: translate(locale, "Appointments"), icon: <IconCalendar aria-hidden="true" stroke={1.5} />, href: "/workspace/appointments" },
+                { key: "customers", label: translate(locale, "Customers"), icon: <IconUsers aria-hidden="true" stroke={1.5} />, href: "/workspace/customers" },
+                { key: "follow-up", label: translate(locale, "Follow-up"), icon: <IconChartBar aria-hidden="true" stroke={1.5} />, href: "/workspace/follow-up" },
+                { key: "reports", label: translate(locale, "Reports"), icon: <IconChartBar aria-hidden="true" stroke={1.5} />, href: "/workspace/reports" },
+              ]
+            : [
+                { key: "home", label: translate(locale, "Overview"), icon: <IconHome aria-hidden="true" stroke={1.5} />, href: "/workspace" },
+                { key: "calendar", label: translate(locale, "Appointments"), icon: <IconCalendar aria-hidden="true" stroke={1.5} />, href: "/workspace/appointments" },
+                { key: "customers", label: translate(locale, "Customers"), icon: <IconUsers aria-hidden="true" stroke={1.5} />, href: "/workspace/customers" },
+                { key: "reports", label: translate(locale, "Reports"), icon: <IconChartBar aria-hidden="true" stroke={1.5} />, href: "/workspace/reports" },
+                { key: "settings", label: translate(locale, "Settings"), icon: <IconSettings aria-hidden="true" stroke={1.5} />, href: "/workspace/settings" },
+              ]}
         />
       </SidebarInset>
     </SidebarProvider>

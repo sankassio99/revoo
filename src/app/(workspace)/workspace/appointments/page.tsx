@@ -10,7 +10,9 @@ import { listAppointments } from "@/features/appointments/appointment.service";
 import { listCatalog } from "@/features/catalog/catalog.service";
 import { formatLocalDate, formatLocalTime, getLocalDateTime, getLocalDayBounds, localDateTimeToUtc } from "@/lib/domain/time";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
+import { getActiveWorkspaceProfessional } from "@/lib/auth/authorization";
 import { getSessionUser } from "@/lib/auth/session";
+import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional-assignment-notice";
 import { redirect } from "next/navigation";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
@@ -53,6 +55,21 @@ export default async function AppointmentsPage({ searchParams }: PageProps) {
     );
   }
 
+  const assignedProfessional =
+    workspace.role === "staff"
+      ? await getActiveWorkspaceProfessional(user, workspace.tenantId)
+      : null;
+  if (workspace.role === "staff" && !assignedProfessional) {
+    return (
+      <section className="page-reveal">
+        <PageHeader title={translate(locale, "Appointments")} />
+        <div className="mt-6">
+          <ProfessionalAssignmentNotice locale={locale} />
+        </div>
+      </section>
+    );
+  }
+
   const today = getLocalDateTime(new Date(), workspace.timeZone).slice(0, 10);
   const date = isCalendarDate(requestedDate) ? requestedDate : today;
   const view = requestedView === "week" ? "week" : "day";
@@ -68,9 +85,14 @@ export default async function AppointmentsPage({ searchParams }: PageProps) {
       <AppointmentCreationFlow
         currency={workspace.currency}
         initialDate={initialDate}
+        initialProfessionalId={assignedProfessional?.id}
         initialLocalStart={initialLocalStart}
+        role={workspace.role}
         professionals={catalog.professionals
-          .filter((professional) => professional.status === "active")
+          .filter((professional) =>
+            professional.status === "active" &&
+            (workspace.role === "owner" || professional.id === assignedProfessional?.id),
+          )
           .map(({ id, name, serviceIds }) => ({ id, name, serviceIds }))}
         returnHref={`/workspace/appointments?date=${date}&view=${view}`}
         services={catalog.services

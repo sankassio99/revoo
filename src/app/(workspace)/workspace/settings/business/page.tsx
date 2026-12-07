@@ -25,6 +25,7 @@ export default async function BusinessSettingsPage() {
       </section>
     );
   }
+  if (workspace.role !== "owner") redirect("/workspace");
 
   const settings = await getWorkspaceSettings(user, workspace.tenantId);
   return (

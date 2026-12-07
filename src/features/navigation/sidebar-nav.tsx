@@ -19,14 +19,20 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  navigationItems,
+  getNavigationItems,
   type NavigationDestination,
 } from "@/features/navigation/navigation-items";
 import { resolveNavigation } from "@/features/navigation/navigation-match";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 
-export function SidebarNav({ tenantId }: { tenantId: string | null }) {
+export function SidebarNav({
+  tenantId,
+  role,
+}: {
+  tenantId: string | null;
+  role: "owner" | "staff" | null;
+}) {
   const pathname = usePathname();
   const { locale } = useLanguage();
   const match = resolveNavigation(pathname);
@@ -94,7 +100,7 @@ export function SidebarNav({ tenantId }: { tenantId: string | null }) {
           {translate(locale, "Workspace")}
         </SidebarGroupLabel>
         <SidebarMenu>
-          {navigationItems.map((item) => {
+          {getNavigationItems(role).map((item) => {
             if (item.type === "link") {
               return (
                 <SidebarMenuItem key={item.href} className="text-white">

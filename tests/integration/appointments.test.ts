@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { adminDb } from "@/lib/firebase/admin";
 import {
   createAppointment,
+  listAppointments,
   updateAppointment,
 } from "@/features/appointments/appointment.service";
 import type { SessionUser } from "@/lib/auth/session";
@@ -10,6 +11,12 @@ const user: SessionUser = {
   uid: "appointment-test-owner",
   email: "appointment@example.test",
   displayName: "Appointment Owner",
+  emailVerified: true,
+};
+const staffUser: SessionUser = {
+  uid: "appointment-test-staff",
+  email: "staff@example.test",
+  displayName: "Appointment Staff",
   emailVerified: true,
 };
 
@@ -22,15 +29,23 @@ describe("appointment schedule guard", () => {
     const refs = [
       tenant,
       tenant.collection("members").doc(user.uid),
+      tenant.collection("members").doc(staffUser.uid),
       tenant.collection("settings").doc("general"),
       tenant.collection("customers").doc("customer-test"),
       tenant.collection("services").doc("service-test"),
       tenant.collection("professionals").doc("professional-test"),
+      tenant.collection("professionals").doc("professional-other"),
     ];
     const batch = adminDb.batch();
     batch.set(refs[0], { name: "Test studio" });
     batch.set(refs[1], { role: "owner", status: "active" });
     batch.set(refs[2], {
+      userId: staffUser.uid,
+      role: "staff",
+      status: "active",
+      professionalId: "professional-test",
+    });
+    batch.set(refs[3], {
       timeZone: "UTC",
       operatingHours: Object.fromEntries(
         ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].map(
@@ -38,15 +53,20 @@ describe("appointment schedule guard", () => {
         ),
       ),
     });
-    batch.set(refs[3], { name: "Test customer" });
-    batch.set(refs[4], {
+    batch.set(refs[4], { name: "Test customer" });
+    batch.set(refs[5], {
       name: "Test service",
       durationMinutes: 60,
       priceMinorUnits: 5000,
       status: "active",
     });
-    batch.set(refs[5], {
+    batch.set(refs[6], {
       name: "Test professional",
+      serviceIds: ["service-test"],
+      status: "active",
+    });
+    batch.set(refs[7], {
+      name: "Another professional",
       serviceIds: ["service-test"],
       status: "active",
     });
@@ -137,5 +157,67 @@ describe("appointment schedule guard", () => {
 
     const saved = await adminDb.doc(`tenants/${tenantId}/appointments/${appointment.id}`).get();
     expect(saved.get("sendReminder")).toBe(false);
+  });
+
+  it("limits staff booking and appointment updates to their assigned professional", async () => {
+    await expect(createAppointment(staffUser, tenantId, {
+      customerId: "customer-test",
+      serviceIds: ["service-test"],
+      professionalId: "professional-other",
+      localStart: "2026-01-05T09:00",
+    })).rejects.toThrow("assigned professional");
+
+    const ownerAppointment = await createAppointment(user, tenantId, {
+      customerId: "customer-test",
+      serviceIds: ["service-test"],
+      professionalId: "professional-other",
+      localStart: "2026-01-05T09:00",
+    });
+    await expect(updateAppointment(staffUser, tenantId, {
+      action: "status",
+      appointmentId: ownerAppointment.id,
+      status: "Cancelled",
+    })).rejects.toThrow("assigned professional");
+
+    const saved = await adminDb
+      .doc(`tenants/${tenantId}/appointments/${ownerAppointment.id}`)
+      .get();
+    expect(saved.get("status")).toBe("Scheduled");
+  });
+
+  it("limits staff calendar queries while keeping owners workspace-wide", async () => {
+    await booking("2026-01-05T09:00");
+    await createAppointment(user, tenantId, {
+      customerId: "customer-test",
+      serviceIds: ["service-test"],
+      professionalId: "professional-other",
+      localStart: "2026-01-05T09:00",
+    });
+
+    const start = new Date("2026-01-05T00:00:00.000Z");
+    const end = new Date("2026-01-06T00:00:00.000Z");
+    await expect(listAppointments(staffUser, tenantId, start, end)).resolves.toHaveLength(1);
+    await expect(listAppointments(user, tenantId, start, end)).resolves.toHaveLength(2);
+  });
+
+  it("records completion time by professional without overwriting a newer workspace visit", async () => {
+    const globalVisit = new Date("2026-01-06T09:00:00.000Z");
+    await adminDb
+      .doc(`tenants/${tenantId}/customers/customer-test`)
+      .update({ lastVisitAt: globalVisit });
+    const appointment = await booking("2026-01-05T09:00");
+    await updateAppointment(staffUser, tenantId, {
+      action: "status",
+      appointmentId: appointment.id,
+      status: "Completed",
+    });
+
+    const customer = await adminDb
+      .doc(`tenants/${tenantId}/customers/customer-test`)
+      .get();
+    expect(customer.get("lastVisitAt").toDate()).toEqual(globalVisit);
+    expect(customer.get("lastVisitByProfessional.professional-test").toDate()).toEqual(
+      new Date("2026-01-05T09:00:00.000Z"),
+    );
   });
 });

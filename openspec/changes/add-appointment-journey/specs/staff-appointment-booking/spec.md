@@ -16,37 +16,41 @@ The system MUST provide a full-screen five-step appointment flow in this order: 
 - **THEN** the system returns directly to Confirm with the updated summary
 
 ### Requirement: Staff can select an available date
-The Date step MUST show a month calendar, preselect the workspace-local current date, provide Today, Tomorrow, and Saturday shortcuts, disable past dates, and visually mark fully booked dates as unavailable. A date is fully booked only when no active professional has any available 30-minute start slot on that date.
+The Date step MUST show a month calendar, preselect the workspace-local current date, provide Today, Tomorrow, and Saturday shortcuts, disable past dates, and visually mark fully booked dates as unavailable. For an owner, a date is fully booked only when no active professional has an available 30-minute start slot. For staff, availability MUST be calculated only for the active professional associated with the staff member's workspace membership.
 
 #### Scenario: Select a valid date
-- **WHEN** staff selects a future date with at least one active professional's available 30-minute slot
+- **WHEN** a workspace member selects a future date with an available 30-minute start for at least one professional they are authorized to book
 - **THEN** the system records that date and enables continuation to Time
 
 #### Scenario: Prevent a past or fully booked date
-- **WHEN** a date is in the past or no active professional has a free 30-minute start slot on it
+- **WHEN** a date is in the past or no authorized professional has a free 30-minute start slot on it
 - **THEN** the calendar presents the date as disabled and staff cannot select it
 
 #### Scenario: Use a quick date
 - **WHEN** staff selects Today, Tomorrow, or Saturday
 - **THEN** the calendar selects that workspace-local date and refreshes its availability state
 
-### Requirement: Staff can select a professional and free start time
-The Time step MUST show only free start times on a 30-minute grid for the selected professional, grouped into Morning and Afternoon. It MUST provide a Next free slot shortcut. The professional selector MUST default to the active professional associated with the logged-in workspace member when available and MUST allow staff to select another active professional.
+### Requirement: Workspace members can select an authorized professional and free start time
+The Time step MUST show only free start times on a 30-minute grid for the selected professional, grouped into Morning and Afternoon, and MUST provide a Next free slot shortcut. Owners MUST be able to select any active professional. Staff MUST be locked to the active professional associated with their workspace membership and MUST NOT see or select another professional.
 
 #### Scenario: Use the associated professional
 - **WHEN** the logged-in member has an association to an active professional in the workspace
 - **THEN** the Time step selects that professional by default
 
-#### Scenario: Require a professional when no valid association exists
-- **WHEN** the logged-in member has no professional association or its associated professional is inactive
-- **THEN** the system requires staff to choose an active professional instead of selecting an arbitrary default
+#### Scenario: Owner selects any active professional
+- **WHEN** an owner opens the Time step
+- **THEN** the owner can select any active professional in the workspace
+
+#### Scenario: Require owner assignment when staff has no valid association
+- **WHEN** staff has no professional association or its associated professional is inactive
+- **THEN** the system blocks professional-scoped booking and explains that an owner must assign an active professional
 
 #### Scenario: Show free 30-minute starts
-- **WHEN** staff selects a date and professional
+- **WHEN** a workspace member selects a date and an authorized professional
 - **THEN** the system shows only 30-minute-grid start times with at least 30 minutes free within workspace operating hours
 
 #### Scenario: Find the next free slot
-- **WHEN** staff activates Next free slot
+- **WHEN** a workspace member activates Next free slot
 - **THEN** the system selects the earliest available 30-minute start for that professional within the next 30 calendar days
 
 ### Requirement: Staff can find and select an existing client or create a new one
@@ -102,7 +106,7 @@ The system MUST persist appointments through the authenticated workspace appoint
 - **THEN** the system creates no conflicting appointment and prompts staff to choose another available time
 
 #### Scenario: Reject invalid or unauthorized booking
-- **WHEN** the request uses an inactive or incompatible record, an out-of-hours interval, or a workspace the user cannot access
+- **WHEN** the request uses an inactive or incompatible record, an out-of-hours interval, a professional outside the member's allowed scope, or a workspace the user cannot access
 - **THEN** the server rejects the request and does not create an appointment
 
 #### Scenario: Reminder preference is selected

@@ -2,6 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
 import { assignWorkspaceMemberProfessional } from "@/features/workspaces/invitation.service";
+import {
+  getActiveWorkspaceProfessional,
+  requireWorkspaceProfessional,
+} from "@/lib/auth/authorization";
 
 const owner: SessionUser = {
   uid: "member-professional-owner",
@@ -79,5 +83,34 @@ describe("workspace member professional assignment", () => {
       userId: staff.uid,
       professionalId: "active-pro",
     })).rejects.toThrow("Only workspace owners");
+  });
+
+  it("limits staff scope to its active assignment while owners remain workspace-wide", async () => {
+    const memberRef = adminDb.doc(`tenants/${tenantId}/members/${staff.uid}`);
+    await memberRef.update({ professionalId: "active-pro" });
+
+    await expect(requireWorkspaceProfessional(staff, tenantId)).resolves.toMatchObject({
+      role: "staff",
+      professionalId: "active-pro",
+    });
+    await expect(getActiveWorkspaceProfessional(staff, tenantId)).resolves.toEqual({
+      id: "active-pro",
+      name: "Active professional",
+    });
+    await expect(
+      requireWorkspaceProfessional(staff, tenantId, "another-professional"),
+    ).rejects.toThrow("assigned professional");
+    await expect(
+      requireWorkspaceProfessional(owner, tenantId, "another-professional"),
+    ).resolves.toMatchObject({ role: "owner" });
+
+    await memberRef.update({ professionalId: null });
+    await expect(requireWorkspaceProfessional(staff, tenantId)).rejects.toThrow(
+      "assign an active professional",
+    );
+    await memberRef.update({ professionalId: "inactive-pro" });
+    await expect(requireWorkspaceProfessional(staff, tenantId)).rejects.toThrow(
+      "assign an active professional",
+    );
   });
 });

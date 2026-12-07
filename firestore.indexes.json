@@ -57,6 +57,15 @@
         { "fieldPath": "customerId", "order": "ASCENDING" },
         { "fieldPath": "startAtUtc", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "appointments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "customerId", "order": "ASCENDING" },
+        { "fieldPath": "professionalId", "order": "ASCENDING" },
+        { "fieldPath": "startAtUtc", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

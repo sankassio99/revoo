@@ -8,7 +8,10 @@ import {
 } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
-import { requireWorkspaceMember } from "@/lib/auth/authorization";
+import {
+  requireWorkspaceMember,
+  requireWorkspaceProfessional,
+} from "@/lib/auth/authorization";
 import {
   appointmentActionSchema,
   appointmentInputSchema,
@@ -132,11 +135,15 @@ export async function createAppointment(
   tenantId: string,
   input: unknown,
 ) {
-  await requireWorkspaceMember(user, tenantId);
   const parsed = appointmentInputSchema.safeParse(input);
   if (!parsed.success) {
     throw new Error("Choose a customer, service, professional, date, and time.");
   }
+  await requireWorkspaceProfessional(
+    user,
+    tenantId,
+    parsed.data.professionalId,
+  );
 
   const appointmentRef = adminDb
     .collection(`tenants/${tenantId}/appointments`)
@@ -334,15 +341,26 @@ async function updateAppointmentStatus(
   if (customerReference && customerSnapshot?.exists) {
     const previousVisit = customerSnapshot.get("lastVisitAt");
     const appointmentStart = data.startAtUtc as Timestamp;
+    const lastVisitByProfessional =
+      customerSnapshot.get("lastVisitByProfessional") as Record<string, unknown> | undefined;
+    const previousProfessionalVisit = lastVisitByProfessional?.[data.professionalId];
+    const customerUpdate: DocumentData = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
     if (
       !(previousVisit instanceof Timestamp) ||
       previousVisit.toMillis() < appointmentStart.toMillis()
     ) {
-      transaction.update(customerReference, {
-        lastVisitAt: appointmentStart,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      customerUpdate.lastVisitAt = appointmentStart;
     }
+    if (
+      !(previousProfessionalVisit instanceof Timestamp) ||
+      previousProfessionalVisit.toMillis() < appointmentStart.toMillis()
+    ) {
+      customerUpdate[`lastVisitByProfessional.${data.professionalId}`] =
+        appointmentStart;
+    }
+    transaction.update(customerReference, customerUpdate);
   }
   transaction.update(appointmentRef, update);
 }
@@ -358,6 +376,13 @@ export async function updateAppointment(
   const reference = adminDb.doc(
     `tenants/${tenantId}/appointments/${parsed.data.appointmentId}`,
   );
+  const existing = await reference.get();
+  if (!existing.exists) throw new Error("Appointment not found.");
+  const professionalId = existing.get("professionalId");
+  if (typeof professionalId !== "string") {
+    throw new Error("Appointment booking details are incomplete.");
+  }
+  await requireWorkspaceProfessional(user, tenantId, professionalId);
 
   if (parsed.data.action === "reschedule") {
     const { localStart } = parsed.data;
@@ -392,16 +417,19 @@ export async function listAppointments(
   startAt: Date,
   endAt: Date,
 ) {
-  await requireWorkspaceMember(user, tenantId);
+  const membership = await requireWorkspaceProfessional(user, tenantId);
   if (!(startAt instanceof Date) || !(endAt instanceof Date) || startAt >= endAt) {
     throw new Error("Choose a valid calendar date range.");
   }
-  const appointments = await adminDb
+  let query = adminDb
     .collection(`tenants/${tenantId}/appointments`)
     .where("startAtUtc", ">=", Timestamp.fromDate(startAt))
     .where("startAtUtc", "<", Timestamp.fromDate(endAt))
-    .orderBy("startAtUtc")
-    .get();
+    .orderBy("startAtUtc");
+  if (membership.role === "staff") {
+    query = query.where("professionalId", "==", membership.professionalId);
+  }
+  const appointments = await query.get();
 
   const customerIds = [...new Set(appointments.docs.map((appointment) => appointment.get("customerId") as string))];
   const customers =

@@ -36,7 +36,7 @@ Represent the selections (local date, professional, local start, client, service
 
 ### Separate provisional slot discovery from final duration validation
 
-For Date, mark a day fully booked only when no active professional has any available 30-minute start slot. For Time, show only 30-minute-grid starts with at least 30 minutes free for the selected professional. "Next free slot" searches forward for the earliest such start within the next 30 calendar days. When services are selected, calculate their combined duration and price; if the chosen start cannot fit the full duration, explain the mismatch and offer nearby starts that can fit it, preserving the client and service selections.
+For Date, owners see a day as available if any active professional has an available 30-minute start slot; staff availability is calculated only for the active professional associated with their workspace membership. For Time, show only 30-minute-grid starts with at least 30 minutes free for the selected professional. Owners can switch among active professionals, while staff are locked to their associated professional and cannot discover availability for colleagues. Staff without a valid association are directed to ask an owner to assign one. "Next free slot" searches forward for the earliest authorized start within the next 30 calendar days. When services are selected, calculate their combined duration and price; if the chosen start cannot fit the full duration, explain the mismatch and offer nearby starts that can fit it, preserving the client and service selections.
 
 Provide an authenticated staff availability endpoint and reuse/extract the public availability domain's time-zone, operating-hours, and overlap logic where possible. Do not call the public endpoint from this authenticated workflow. The final `createAppointment` transaction remains authoritative and rechecks the full selected interval to handle races.
 
@@ -44,9 +44,9 @@ Provide an authenticated staff availability endpoint and reuse/extract the publi
 
 ### Store the professional association on workspace membership
 
-Add an optional `professionalId` to `tenants/{tenantId}/members/{userId}` and expose its assignment in the owner-managed team experience. Resolve the logged-in staff member's default from that workspace membership. If the association is missing, inactive, or invalid, require a manual professional selection rather than silently choosing the first active professional. The Time step may still switch to any active professional.
+Store the workspace-scoped `professionalId` on `tenants/{tenantId}/members/{userId}` and manage its assignment in the owner-managed team experience. Resolve the staff member's only permitted professional from that membership and validate that the associated professional is active. If the association is missing, inactive, or invalid, block staff professional-scoped booking and show an actionable message instead of falling back to another professional. Owners do not require an association and may select any active professional.
 
-**Alternative considered:** Add a global user-to-professional relation or put a user ID on the professional record. The membership document is already workspace-scoped and keyed by user, so it avoids cross-workspace ambiguity.
+**Alternative considered:** Add a global user-to-professional relation or put a user ID on the professional record. The membership document is already workspace-scoped and keyed by user, so it avoids cross-workspace ambiguity. Letting staff manually choose any professional was rejected because it exposes colleagues' availability and appointments.
 
 ### Use the existing customer and appointment services, extending their inputs
 

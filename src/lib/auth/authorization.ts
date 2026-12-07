@@ -10,7 +10,40 @@ export type WorkspaceRole = "owner" | "staff";
 export type AuthorizedWorkspace = {
   tenantId: string;
   role: WorkspaceRole;
+  professionalId: string | null;
 };
+
+export type AuthorizedWorkspaceProfessional =
+  | { tenantId: string; role: "owner"; professionalId: string | null }
+  | { tenantId: string; role: "staff"; professionalId: string };
+
+export type ActiveWorkspaceProfessional = {
+  id: string;
+  name: string;
+};
+
+export class WorkspaceProfessionalAccessError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WorkspaceProfessionalAccessError";
+  }
+}
+
+async function loadActiveAssignedProfessional(
+  membership: AuthorizedWorkspace,
+): Promise<ActiveWorkspaceProfessional | null> {
+  if (!membership.professionalId) return null;
+  const professional = await adminDb
+    .doc(`tenants/${membership.tenantId}/professionals/${membership.professionalId}`)
+    .get();
+  if (!professional.exists || professional.get("status") !== "active") return null;
+  return {
+    id: professional.id,
+    name: typeof professional.get("name") === "string"
+      ? professional.get("name") as string
+      : "Professional",
+  };
+}
 
 export async function getWorkspaceMembership(
   user: SessionUser,
@@ -33,7 +66,12 @@ export async function getWorkspaceMembership(
     return null;
   }
 
-  return { tenantId, role: data.role };
+  return {
+    tenantId,
+    role: data.role,
+    professionalId:
+      typeof data.professionalId === "string" ? data.professionalId : null,
+  };
 }
 
 export async function requireWorkspaceMember(
@@ -56,6 +94,53 @@ export async function requireWorkspaceOwner(
     throw new Error("Only workspace owners can perform this action.");
   }
   return membership;
+}
+
+export async function requireWorkspaceProfessional(
+  user: SessionUser,
+  tenantId: string,
+  requestedProfessionalId?: string,
+): Promise<AuthorizedWorkspaceProfessional> {
+  const membership = await requireWorkspaceMember(user, tenantId);
+  if (membership.role === "owner") {
+    return {
+      tenantId: membership.tenantId,
+      role: "owner",
+      professionalId: membership.professionalId,
+    };
+  }
+
+  const professional = await loadActiveAssignedProfessional(membership);
+  if (!professional) {
+    throw new WorkspaceProfessionalAccessError(
+      "Ask a workspace owner to assign an active professional before using this feature.",
+    );
+  }
+
+  if (
+    requestedProfessionalId &&
+    requestedProfessionalId !== professional.id
+  ) {
+    throw new WorkspaceProfessionalAccessError(
+      "You can only manage appointments for your assigned professional.",
+    );
+  }
+
+  return {
+    tenantId: membership.tenantId,
+    role: "staff",
+    professionalId: professional.id,
+  };
+}
+
+export async function getActiveWorkspaceProfessional(
+  user: SessionUser,
+  tenantId: string,
+) {
+  const membership = await requireWorkspaceMember(user, tenantId);
+  return membership.role === "staff"
+    ? loadActiveAssignedProfessional(membership)
+    : null;
 }
 
 export async function listUserWorkspaces(user: SessionUser) {
@@ -81,6 +166,10 @@ export async function listUserWorkspaces(user: SessionUser) {
         tenantId,
         name: typeof data?.name === "string" ? data.name : "Untitled workspace",
         role: activeMembership.data()?.role as WorkspaceRole,
+        professionalId:
+          typeof activeMembership.get("professionalId") === "string"
+            ? activeMembership.get("professionalId") as string
+            : null,
       };
     }),
   ).then((workspaces) => workspaces.filter((workspace) => workspace !== null));

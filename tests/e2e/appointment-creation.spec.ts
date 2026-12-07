@@ -51,7 +51,8 @@ async function createBookingWorkspace(page: Page) {
     data: { kind: "professional", value: { name: "Alex", serviceIds: [serviceId] } },
   });
   expect(professionalResponse.ok()).toBeTruthy();
-  return { tenantId };
+  const { id: professionalId } = await professionalResponse.json() as { id: string };
+  return { tenantId, serviceId, professionalId };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -120,4 +121,128 @@ test("books a name-only client through the five-step flow and recovers from a st
   await expect(page.getByText("Phone number saved.")).toBeVisible();
   await page.getByRole("button", { name: "Back to calendar" }).click();
   await expect(page.getByRole("link", { name: "New Flow Client" })).toBeVisible();
+});
+
+test("staff see and update only their professional's appointments while owners see all", async ({
+  page,
+  browser,
+}) => {
+  const { tenantId, serviceId, professionalId } = await createBookingWorkspace(page);
+  const colleagueResponse = await page.request.post(`/api/workspaces/${tenantId}/catalog`, {
+    data: {
+      kind: "professional",
+      value: { name: "Jordan", serviceIds: [serviceId] },
+    },
+  });
+  expect(colleagueResponse.ok()).toBeTruthy();
+  const { id: colleagueId } = await colleagueResponse.json() as { id: string };
+
+  const ownerClientResponse = await page.request.post(`/api/workspaces/${tenantId}/customers`, {
+    data: { name: "Owner Scope Client" },
+  });
+  const colleagueClientResponse = await page.request.post(`/api/workspaces/${tenantId}/customers`, {
+    data: { name: "Colleague Scope Client" },
+  });
+  expect(ownerClientResponse.status()).toBe(201);
+  expect(colleagueClientResponse.status()).toBe(201);
+  const { id: ownerClientId } = await ownerClientResponse.json() as { id: string };
+  const { id: colleagueClientId } = await colleagueClientResponse.json() as { id: string };
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+  const ownAppointmentResponse = await page.request.post(`/api/workspaces/${tenantId}/appointments`, {
+    data: {
+      customerId: ownerClientId,
+      serviceIds: [serviceId],
+      professionalId,
+      localStart: `${tomorrow}T09:00`,
+    },
+  });
+  const colleagueAppointmentResponse = await page.request.post(`/api/workspaces/${tenantId}/appointments`, {
+    data: {
+      customerId: colleagueClientId,
+      serviceIds: [serviceId],
+      professionalId: colleagueId,
+      localStart: `${tomorrow}T09:00`,
+    },
+  });
+  expect(ownAppointmentResponse.status()).toBe(201);
+  expect(colleagueAppointmentResponse.status()).toBe(201);
+  const { appointment: ownAppointment } = await ownAppointmentResponse.json() as {
+    appointment: { id: string };
+  };
+  const { appointment: colleagueAppointment } = await colleagueAppointmentResponse.json() as {
+    appointment: { id: string };
+  };
+
+  await page.goto(`/workspace/appointments?date=${tomorrow}&new=1`);
+  await page.getByRole("button", { name: /^Continue ·/ }).click();
+  await expect(page.getByLabel("Professional").getByRole("option", { name: "Alex" })).toHaveCount(1);
+  await expect(page.getByLabel("Professional").getByRole("option", { name: "Jordan" })).toHaveCount(1);
+
+  const staffEmail = `staff-${randomUUID()}@example.test`;
+  const password = `Revoo-${randomUUID()}!`;
+  const authUrl = `http://${authEmulatorHost}/identitytoolkit.googleapis.com/v1`;
+  const signUpResponse = await page.request.post(`${authUrl}/accounts:signUp?key=${apiKey}`, {
+    data: { email: staffEmail, password, returnSecureToken: true },
+  });
+  expect(signUpResponse.ok()).toBeTruthy();
+  const signUp = await signUpResponse.json() as { idToken: string };
+  const verifyResponse = await page.request.post(`${authUrl}/accounts:update?key=${apiKey}`, {
+    data: { idToken: signUp.idToken, emailVerified: true, returnSecureToken: true },
+  });
+  expect(verifyResponse.ok()).toBeTruthy();
+  const verified = await verifyResponse.json() as { idToken: string; localId: string };
+
+  const invitationResponse = await page.request.post(`/api/workspaces/${tenantId}/invitations`, {
+    data: { email: staffEmail },
+  });
+  expect(invitationResponse.status()).toBe(201);
+  const { token } = await invitationResponse.json() as { token: string };
+  const staffContext = await browser.newContext({ baseURL: "http://127.0.0.1:3000" });
+  try {
+    const staffPage = await staffContext.newPage();
+    const sessionResponse = await staffPage.request.post("/api/session", {
+      data: { idToken: verified.idToken },
+    });
+    expect(sessionResponse.ok()).toBeTruthy();
+    const acceptResponse = await staffPage.request.post(
+      `/api/workspaces/${tenantId}/invitations/accept`,
+      { data: { token } },
+    );
+    expect(acceptResponse.ok()).toBeTruthy();
+    const assignmentResponse = await page.request.patch(`/api/workspaces/${tenantId}/members`, {
+      data: { userId: verified.localId, professionalId },
+    });
+    expect(assignmentResponse.ok()).toBeTruthy();
+
+    await page.goto(`/workspace/appointments?date=${tomorrow}`);
+    await expect(page.getByText("Owner Scope Client", { exact: true })).toBeVisible();
+    await expect(page.getByText("Colleague Scope Client", { exact: true })).toBeVisible();
+
+    await staffPage.goto(`/workspace/appointments?date=${tomorrow}`);
+    await expect(staffPage.getByText("Owner Scope Client", { exact: true })).toBeVisible();
+    await expect(staffPage.getByText("Colleague Scope Client", { exact: true })).toHaveCount(0);
+
+    await staffPage.goto(`/workspace/appointments?date=${tomorrow}&new=1`);
+    await staffPage.getByRole("button", { name: /^Continue ·/ }).click();
+    await expect(
+      staffPage.getByRole("group", { name: "Assigned professional" }),
+    ).toContainText("Alex");
+    await expect(staffPage.getByLabel("Professional")).toHaveCount(0);
+
+    const forbiddenUpdate = await staffPage.request.patch(
+      `/api/workspaces/${tenantId}/appointments`,
+      {
+        data: {
+          action: "status",
+          appointmentId: colleagueAppointment.id,
+          status: "Cancelled",
+        },
+      },
+    );
+    expect(forbiddenUpdate.status()).toBe(403);
+    expect(ownAppointment.id).not.toBe(colleagueAppointment.id);
+  } finally {
+    await staffContext.close();
+  }
 });

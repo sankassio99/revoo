@@ -36,6 +36,7 @@ export async function getCurrentWorkspace(user: SessionUser) {
       currency: typeof data?.currency === "string" ? data.currency : "EUR",
       timeZone: typeof data?.timeZone === "string" ? data.timeZone : "UTC",
       role: membership.role,
+      professionalId: membership.professionalId,
     },
     workspaces: available,
   };

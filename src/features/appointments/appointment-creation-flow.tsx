@@ -46,7 +46,9 @@ export function AppointmentCreationFlow({
   currency,
   today,
   initialDate,
+  initialProfessionalId,
   initialLocalStart,
+  role,
   returnHref,
   services,
   professionals,
@@ -56,7 +58,9 @@ export function AppointmentCreationFlow({
   currency: string;
   today: string;
   initialDate: string;
+  initialProfessionalId?: string;
   initialLocalStart: string | null;
+  role: "owner" | "staff";
   returnHref: string;
   services: AppointmentServiceOption[];
   professionals: AppointmentProfessionalOption[];
@@ -67,7 +71,7 @@ export function AppointmentCreationFlow({
   const [step, setStep] = useState<AppointmentFlowStep>(initialLocalStart ? "time" : "date");
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selectedTime, setSelectedTime] = useState(initialLocalStart?.slice(11) ?? "");
-  const [professionalId, setProfessionalId] = useState("");
+  const [professionalId, setProfessionalId] = useState(initialProfessionalId ?? "");
   const [client, setClient] = useState<AppointmentFlowClient | null>(null);
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [sendReminder, setSendReminder] = useState(true);
@@ -294,6 +298,7 @@ export function AppointmentCreationFlow({
                 {error && <p className="mb-4 rounded-xl bg-warning-soft p-3 text-sm text-ink" role="status">{error}</p>}
                 <AppointmentTimeStep
                   availabilityEpoch={availabilityEpoch}
+                  canChangeProfessional={role === "owner"}
                   date={selectedDate}
                   onCanContinue={updateCanContinue}
                   onProfessionalChange={changeProfessional}

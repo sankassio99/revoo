@@ -3,7 +3,10 @@ import "server-only";
 import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
-import { requireWorkspaceMember } from "@/lib/auth/authorization";
+import {
+  requireWorkspaceMember,
+  requireWorkspaceProfessional,
+} from "@/lib/auth/authorization";
 import {
   customerInputSchema,
   customerSearchTerms,
@@ -364,16 +367,19 @@ export async function getCustomerAppointmentHistory(
   tenantId: string,
   customerId: string,
 ) {
-  await requireWorkspaceMember(user, tenantId);
+  const membership = await requireWorkspaceProfessional(user, tenantId);
   const customer = await getCustomer(user, tenantId, customerId);
   if (!customer) return null;
 
-  const appointments = await adminDb
+  let query = adminDb
     .collection(`tenants/${tenantId}/appointments`)
     .where("customerId", "==", customerId)
     .orderBy("startAtUtc", "desc")
-    .limit(50)
-    .get();
+    .limit(50);
+  if (membership.role === "staff") {
+    query = query.where("professionalId", "==", membership.professionalId);
+  }
+  const appointments = await query.get();
 
   return appointments.docs.map((appointment) => {
     const data = appointment.data();

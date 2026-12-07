@@ -72,6 +72,11 @@ export const navigationItems = [
   },
 ] as const;
 
+export function getNavigationItems(role: "owner" | "staff" | null) {
+  if (role !== "staff") return navigationItems;
+  return navigationItems.filter((item) => item.type === "link");
+}
+
 export type NavigationItem = (typeof navigationItems)[number];
 export type NavigationLink = Extract<NavigationItem, { type: "link" }>;
 export type NavigationGroup = Extract<NavigationItem, { type: "group" }>;

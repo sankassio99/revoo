@@ -121,7 +121,7 @@ test("shows all settings hub destinations on mobile", async ({ page }) => {
   );
 });
 
-test("business settings remain editable for owners and read-only for staff", async ({
+test("staff without a professional assignment are guided back to their workspace", async ({
   page,
   browser,
 }) => {
@@ -177,7 +177,11 @@ test("business settings remain editable for owners and read-only for staff", asy
     expect(acceptResponse.ok()).toBeTruthy();
 
     await staffPage.goto("/workspace/settings/business");
-    await expect(staffPage.getByLabel("Business name")).toBeDisabled();
+    await expect(staffPage).toHaveURL(/\/workspace$/);
+    await expect(
+      staffPage.getByRole("heading", { name: "Professional assignment required" }),
+    ).toBeVisible();
+    await expect(staffPage.getByText(/Ask a workspace owner to assign an active professional/)).toBeVisible();
   } finally {
     await staffContext.close();
   }

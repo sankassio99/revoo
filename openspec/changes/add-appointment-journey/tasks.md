@@ -24,7 +24,7 @@
 
 - [x] 5.1 Replace the inline form with a full-screen sheet wizard, responsive breadcrumb, back/edit behavior, fixed step action, and workspace bottom-navigation suppression.
 - [x] 5.2 Implement the month calendar, quick date chips, disabled past/full dates, and date-level availability states.
-- [x] 5.3 Implement professional selection, grouped free 30-minute slots, and Next free slot behavior.
+- [x] 5.3 Implement owner-wide professional selection and lock staff to their active associated professional, with an actionable missing-assignment state.
 - [x] 5.4 Implement live client search with masked phone/last visit, recent clients, create-new-at-end, name-only selection, and repeat-last-booking shortcut.
 - [x] 5.5 Implement multi-service selection, running duration/price summary, full-duration fit validation, and nearby-time suggestions that retain valid selections.
 - [x] 5.6 Implement the Confirm summary, pencil edits returning to Confirm, default-on reminder toggle, successful completion state, and optional post-booking phone prompt.
@@ -32,7 +32,7 @@
 
 ## 6. Verify the Complete Journey
 
-- [x] 6.1 Add focused component or end-to-end coverage for the five-step path, backward navigation, preserved selections, and unavailable-slot recovery.
+- [x] 6.1 Add owner/staff coverage for role-specific professional selection, the five-step path, backward navigation, preserved selections, and unavailable-slot recovery.
 - [ ] 6.2 Verify the responsive screens, accessibility states, existing appointment entry points, and that final booking still persists through the authenticated appointment service.
 
 Browser verification for 6.2 remains pending at the user's request. The Playwright test could not launch because its Chromium binary is unavailable.

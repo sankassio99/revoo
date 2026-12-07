@@ -3,7 +3,7 @@ import "server-only";
 import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import type { SessionUser } from "@/lib/auth/session";
-import { requireWorkspaceMember } from "@/lib/auth/authorization";
+import { requireWorkspaceProfessional } from "@/lib/auth/authorization";
 import {
   getAvailableStartTimes,
   type AppointmentInterval,
@@ -62,35 +62,48 @@ export async function calculateStaffAvailability(
   tenantId: string,
   input: unknown,
 ) {
-  await requireWorkspaceMember(user, tenantId);
   const parsed = staffAvailabilityQuerySchema.safeParse(input);
   if (!parsed.success) {
     throw new StaffAvailabilityError("Choose a valid date range and professional.", 400);
   }
+  const membership = await requireWorkspaceProfessional(
+    user,
+    tenantId,
+    parsed.data.professionalId,
+  );
 
   const settingsRef = adminDb.doc(`tenants/${tenantId}/settings/general`);
   const professionalCollection = adminDb.collection(`tenants/${tenantId}/professionals`);
-  const memberRef = adminDb.doc(`tenants/${tenantId}/members/${user.uid}`);
-  const [settings, professionalsSnapshot, member] = await Promise.all([
+  const [settings, professionalsSnapshot] = await Promise.all([
     settingsRef.get(),
-    professionalCollection.where("status", "==", "active").get(),
-    memberRef.get(),
+    membership.role === "owner"
+      ? professionalCollection.where("status", "==", "active").get()
+      : adminDb.doc(
+          `tenants/${tenantId}/professionals/${membership.professionalId}`,
+        ).get(),
   ]);
   const timeZone = timeZoneSchema.safeParse(settings.get("timeZone"));
   if (!settings.exists || !timeZone.success) {
     throw new StaffAvailabilityError("Set a valid workspace time zone before booking.", 400);
   }
 
-  const professionals: Professional[] = professionalsSnapshot.docs.map((document) => ({
+  const professionalDocuments = "docs" in professionalsSnapshot
+    ? professionalsSnapshot.docs
+    : [professionalsSnapshot];
+  const professionals: Professional[] = professionalDocuments.map((document) => ({
     id: document.id,
     serviceIds: Array.isArray(document.get("serviceIds"))
       ? document.get("serviceIds") as string[]
       : [],
   }));
-  const selectedProfessional = parsed.data.professionalId
-    ? professionals.find((professional) => professional.id === parsed.data.professionalId)
+  const selectedProfessionalId =
+    membership.role === "staff"
+      ? membership.professionalId
+      : parsed.data.professionalId;
+  const selectedProfessional = selectedProfessionalId
+    ? professionals.find((professional) => professional.id === selectedProfessionalId)
     : undefined;
-  if (parsed.data.professionalId && !selectedProfessional) {
+  if (selectedProfessionalId && !selectedProfessional) {
     throw new StaffAvailabilityError("Choose an active professional in this workspace.", 400);
   }
 
@@ -176,14 +189,13 @@ export async function calculateStaffAvailability(
     };
   });
 
-  const associatedProfessionalId = member.get("professionalId");
   return {
     timeZone: timeZone.data,
     durationMinutes,
     defaultProfessionalId:
-      typeof associatedProfessionalId === "string" &&
-      professionals.some((professional) => professional.id === associatedProfessionalId)
-        ? associatedProfessionalId
+      membership.professionalId &&
+      professionals.some((professional) => professional.id === membership.professionalId)
+        ? membership.professionalId
         : null,
     days,
   };
