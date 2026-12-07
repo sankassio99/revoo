@@ -189,6 +189,7 @@ export function CatalogProfessionalSection({
               <ToggleGroup
                 aria-label={translate(locale, "Services they can perform")}
                 className="flex flex-wrap gap-2"
+                multiple
                 onValueChange={setServiceIds}
                 value={serviceIds}
               >
