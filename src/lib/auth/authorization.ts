@@ -218,8 +218,8 @@ export async function createWorkspace(
     });
     transaction.create(tenantRef.collection("settings").doc("onboarding"), {
       status: "in_progress",
-      currentStep: "business",
-      completedSteps: [],
+      currentStep: "services",
+      completedSteps: ["business"],
       skippedSteps: [],
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

@@ -84,6 +84,8 @@ export async function listInvitations(user: SessionUser, tenantId: string) {
       email: String(data.emailNormalized ?? ""),
       status: expired ? "expired" : String(data.status ?? "pending"),
       expiresAt: data.expiresAt instanceof Timestamp ? data.expiresAt.toDate().toISOString() : null,
+      professionalId:
+        typeof data.professionalId === "string" ? data.professionalId : null,
     };
   });
 }

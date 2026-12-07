@@ -2,22 +2,22 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { CatalogProfessionalSection } from "@/features/catalog/catalog-professional-section";
 import { CatalogServiceSection } from "@/features/catalog/catalog-service-section";
 import type { ProfessionalItem, ServiceItem } from "@/features/catalog/catalog.types";
 import { CustomerForm } from "@/features/customers/customer-form";
+import { formatNumber } from "@/lib/i18n/format";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
-import { WorkspaceInvitationForm } from "@/features/workspaces/workspace-invitation-form";
+import {
+  WorkspaceInvitationForm,
+  type CreatedInvitation,
+} from "@/features/workspaces/workspace-invitation-form";
+import { getWhatsAppShareUrl } from "@/features/workspaces/invitation-sharing";
 import { WorkspaceSettingsForm } from "@/features/workspaces/workspace-settings-form";
 import {
   getPublicBookingPath,
@@ -60,48 +60,56 @@ const stepDescriptions: Record<OnboardingStep, string> = {
   done: "Share your booking page or make the first booking yourself.",
 };
 
+type InvitationSummary = {
+  id: string;
+  email: string;
+  status: string;
+  expiresAt: string | null;
+  professionalId: string | null;
+};
+
+type OnboardingCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+};
+
 export function WorkspaceOnboarding({
   tenantId,
   workspaceName,
+  currentUserName,
   initialState,
   initialSettings,
   initialCatalog,
-  initialTeamValue,
-  initialClientValue,
+  initialInvitations,
+  initialCustomers,
 }: {
   tenantId: string;
   workspaceName: string;
+  currentUserName: string;
   initialState: WorkspaceOnboardingState;
   initialSettings: WorkspaceSettingsInput;
   initialCatalog: {
     services: ServiceItem[];
     professionals: ProfessionalItem[];
   };
-  initialTeamValue: string;
-  initialClientValue: string;
+  initialInvitations: InvitationSummary[];
+  initialCustomers: OnboardingCustomer[];
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
   const [state, setState] = useState(initialState);
   const [catalog, setCatalog] = useState(initialCatalog);
+  const [invitations, setInvitations] = useState(initialInvitations);
+  const [invitationLinks, setInvitationLinks] = useState<Record<string, string>>({});
+  const [customers, setCustomers] = useState(initialCustomers);
   const [businessName, setBusinessName] = useState(initialSettings.name);
-  const [serviceName, setServiceName] = useState(
-    catalog.services.find((service) => service.status === "active")?.name ?? "",
-  );
-  const [professionalName, setProfessionalName] = useState(
-    catalog.professionals.find((professional) => professional.status === "active")?.name ?? "",
-  );
-  const [hasService, setHasService] = useState(
-    catalog.services.some((service) => service.status === "active"),
-  );
-  const [hasProfessional, setHasProfessional] = useState(
-    catalog.professionals.some((professional) => professional.status === "active"),
-  );
-  const [teamValue, setTeamValue] = useState(initialTeamValue);
-  const [clientValue, setClientValue] = useState(initialClientValue);
   const [busy, setBusy] = useState(false);
   const [businessFormBusy, setBusinessFormBusy] = useState(false);
+  const [recordBusyId, setRecordBusyId] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [copiedInvitationId, setCopiedInvitationId] = useState("");
   const bookingOrigin = useSyncExternalStore(
     () => () => {},
     () => window.location.origin,
@@ -109,18 +117,20 @@ export function WorkspaceOnboarding({
   );
 
   const currentStep = state.currentStep;
+  const activeServiceCount = catalog.services.filter((service) => service.status === "active").length;
+  const activeProfessionalCount = catalog.professionals.filter((professional) => professional.status === "active").length;
+  const pendingInvitationCount = invitations.filter((invitation) => invitation.status === "pending").length;
+  const customerCount = customers.length;
   const canContinue =
     currentStep === "business"
       ? businessName.trim().length >= 2
       : currentStep === "services"
-        ? hasService
+        ? activeServiceCount > 0
         : currentStep === "professionals"
-          ? hasProfessional
-          : currentStep === "team"
-            ? Boolean(teamValue)
-            : currentStep === "clients"
-              ? Boolean(clientValue)
-              : false;
+          ? activeProfessionalCount > 0
+          : currentStep === "team" || currentStep === "clients"
+            ? true
+            : false;
   const missingRequirement =
     currentStep === "business" && !canContinue
       ? "Add a business name before continuing."
@@ -144,8 +154,6 @@ export function WorkspaceOnboarding({
         throw new Error(translate(locale, result.error ?? "Catalog could not be loaded."));
       }
       setCatalog(result);
-      setHasService(result.services.some((service) => service.status === "active"));
-      setHasProfessional(result.professionals.some((professional) => professional.status === "active"));
       return result;
     } catch (loadError) {
       setError(loadError instanceof Error
@@ -209,6 +217,86 @@ export function WorkspaceOnboarding({
     await updateProgress({ action: "navigate", step });
   }
 
+  function addInvitation(invitation: CreatedInvitation) {
+    const { invitationUrl, ...summary } = invitation;
+    setInvitations((current) => [summary, ...current.filter((item) => item.id !== summary.id)]);
+    setInvitationLinks((current) => ({ ...current, [summary.id]: invitationUrl }));
+    setMessage(translate(locale, "Invitation created. Share this one-time link with the invited person."));
+  }
+
+  async function revokeInvitation(invitationId: string) {
+    setRecordBusyId(invitationId);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/workspaces/${tenantId}/invitations`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "revoke", invitationId }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(translate(locale, result.error ?? "Invitation could not be revoked."));
+      }
+      setInvitations((current) => current.map((invitation) =>
+        invitation.id === invitationId ? { ...invitation, status: "revoked" } : invitation,
+      ));
+      setInvitationLinks((current) => {
+        const next = { ...current };
+        delete next[invitationId];
+        return next;
+      });
+      setMessage(translate(locale, "Invitation revoked."));
+    } catch (revokeError) {
+      setError(revokeError instanceof Error
+        ? translate(locale, revokeError.message)
+        : translate(locale, "Invitation could not be revoked."));
+    } finally {
+      setRecordBusyId("");
+    }
+  }
+
+  async function copyInvitationLink(invitationId: string, url: string) {
+    setError("");
+    setMessage("");
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedInvitationId(invitationId);
+      setMessage(translate(locale, "Invitation link copied."));
+    } catch {
+      setCopiedInvitationId("");
+      setMessage(translate(locale, "Copy the invitation link from the field below."));
+    }
+  }
+
+  async function archiveCustomer(customerId: string) {
+    setRecordBusyId(customerId);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(
+        `/api/workspaces/${tenantId}/customers/${customerId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ archive: true }),
+        },
+      );
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(translate(locale, result.error ?? "Customer could not be archived."));
+      }
+      setCustomers((current) => current.filter((customer) => customer.id !== customerId));
+      setMessage(translate(locale, "Customer archived."));
+    } catch (archiveError) {
+      setError(archiveError instanceof Error
+        ? translate(locale, archiveError.message)
+        : translate(locale, "Customer could not be archived."));
+    } finally {
+      setRecordBusyId("");
+    }
+  }
+
   async function skipOptionalStep() {
     await updateProgress({ action: "skip_optional" });
   }
@@ -223,95 +311,132 @@ export function WorkspaceOnboarding({
 
   const stepValues: Record<(typeof setupSteps)[number], string> = {
     business: businessName,
-    services: serviceName || (hasService ? translate(locale, "Service added") : ""),
-    professionals: professionalName || (hasProfessional ? translate(locale, "Professional added") : ""),
-    team: teamValue || (state.skippedSteps.includes("team") ? translate(locale, "Skipped") : ""),
-    clients: clientValue || (state.skippedSteps.includes("clients") ? translate(locale, "Skipped") : ""),
+    services: `${formatNumber(activeServiceCount, locale)} ${translate(locale, "Services")}`,
+    professionals: `${formatNumber(activeProfessionalCount, locale)} ${translate(locale, "Professionals")}`,
+    team: state.skippedSteps.includes("team")
+      ? translate(locale, "Skipped")
+      : `${formatNumber(pendingInvitationCount, locale)} ${translate(locale, "Invitations")}`,
+    clients: state.skippedSteps.includes("clients")
+      ? translate(locale, "Skipped")
+      : `${formatNumber(customerCount, locale)} ${translate(locale, "Clients")}`,
   };
+  const currentStepIndex = setupSteps.indexOf(currentStep as (typeof setupSteps)[number]);
+  const previousStep = currentStepIndex > 0 ? setupSteps[currentStepIndex - 1] : null;
+  const canGoBack = Boolean(
+    previousStep &&
+    (state.completedSteps.includes(previousStep) || state.skippedSteps.includes(previousStep as "team" | "clients")),
+  );
+  const continueCount =
+    currentStep === "services" ? activeServiceCount
+      : currentStep === "professionals" ? activeProfessionalCount
+        : currentStep === "team" ? pendingInvitationCount
+          : currentStep === "clients" ? customerCount
+            : null;
+  const continueUnit =
+    currentStep === "services" ? (activeServiceCount === 1 ? "service" : "services")
+      : currentStep === "professionals" ? (activeProfessionalCount === 1 ? "professional" : "professionals")
+        : currentStep === "team" ? (pendingInvitationCount === 1 ? "invitation" : "invitations")
+          : currentStep === "clients" ? (customerCount === 1 ? "client" : "clients")
+            : null;
+  const continueLabel = continueCount !== null && continueUnit
+    ? translate(locale, `Continue · ${formatNumber(continueCount, locale)} ${continueUnit}`)
+    : translate(locale, "Continue");
   const publicBookingPath = getPublicBookingPath(tenantId);
   const publicBookingUrl = bookingOrigin
     ? `${bookingOrigin}${publicBookingPath}`
     : publicBookingPath;
 
   return (
-    <main className="mx-auto max-w-3xl pb-36">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{translate(locale, "Workspace setup")}</p>
-          <h1 className="mt-2 text-3xl font-medium tracking-[-0.06em] text-ink">{workspaceName}</h1>
+    <main className="mx-auto max-w-[760px] pb-44">
+      <header className="grid gap-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {canGoBack && previousStep && (
+              <Button
+                aria-label={translate(locale, "Back")}
+                disabled={busy}
+                leftIcon={<span aria-hidden="true">←</span>}
+                onClick={() => void reopenStep(previousStep)}
+                size="icon"
+                variant="outline"
+              />
+            )}
+            <p className="text-xs font-medium text-muted">{workspaceName}</p>
+          </div>
+          {currentStep !== "done" && (
+            <Button
+              disabled={busy || businessFormBusy}
+              onClick={() => void skipSetup()}
+              size="sm"
+              variant="ghost"
+            >
+              {translate(locale, "Skip setup")}
+            </Button>
+          )}
         </div>
-        {currentStep !== "done" && (
-          <Button
-            disabled={busy || businessFormBusy}
-            onClick={() => void skipSetup()}
-            size="sm"
-            variant="ghost"
-          >
-            {translate(locale, "Skip setup")}
-          </Button>
-        )}
-      </header>
 
-      <Breadcrumb aria-label={translate(locale, "Workspace setup progress")}>
-        <BreadcrumbList className="flex-nowrap overflow-x-auto pb-2">
-          {setupSteps.map((step, index) => {
-            const completed = state.completedSteps.includes(step);
-            const skipped = (step === "team" || step === "clients") &&
-              state.skippedSteps.includes(step);
-            const canReopen = completed || skipped;
-            const active = step === currentStep;
-            return (
-              <BreadcrumbItem className="shrink-0" key={step}>
-                {index > 0 && <BreadcrumbSeparator />}
-                <div className="grid gap-1">
+        <nav aria-label={translate(locale, "Workspace setup progress")}>
+          <ol className="flex flex-wrap items-center gap-2">
+            {setupSteps.map((step) => {
+              const completed = state.completedSteps.includes(step);
+              const skipped = (step === "team" || step === "clients") &&
+                state.skippedSteps.includes(step);
+              const active = step === currentStep;
+              const canReopen = completed || skipped;
+              const label = stepValues[step] || translate(locale, stepLabels[step]);
+              return (
+                <li key={step}>
                   {canReopen && !active ? (
                     <button
-                      className="text-left text-xs font-medium text-forest underline-offset-2 hover:underline disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink transition hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       disabled={busy}
                       onClick={() => void reopenStep(step)}
                       type="button"
                     >
-                      {translate(locale, stepLabels[step])}
+                      <span aria-hidden="true" className="text-accent">✓</span>
+                      {label}
                     </button>
                   ) : (
                     <span
                       aria-current={active ? "step" : undefined}
-                      className={`text-xs ${active ? "font-semibold text-ink" : "text-muted"}`}
+                      className={active
+                        ? "inline-flex min-h-9 items-center rounded-full bg-accent px-4 text-xs font-medium text-white"
+                        : "inline-flex min-h-9 items-center rounded-full px-3 text-xs text-muted"}
                     >
-                      {translate(locale, stepLabels[step])}
+                      {label}
                     </span>
                   )}
-                  {canReopen && stepValues[step] && (
-                    <span className="max-w-24 truncate text-[10px] text-muted">{stepValues[step]}</span>
-                  )}
-                </div>
-              </BreadcrumbItem>
-            );
-          })}
-          <BreadcrumbItem className="shrink-0">
-            <BreadcrumbSeparator />
-            <span aria-current={currentStep === "done" ? "step" : undefined} className={`text-xs ${currentStep === "done" ? "font-semibold text-ink" : "text-muted"}`}>
-              {translate(locale, "Done")}
-            </span>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+                </li>
+              );
+            })}
+            <li>
+              <span
+                aria-current={currentStep === "done" ? "step" : undefined}
+                className={currentStep === "done"
+                  ? "inline-flex min-h-9 items-center rounded-full bg-accent px-4 text-xs font-medium text-white"
+                  : "inline-flex min-h-9 items-center rounded-full px-3 text-xs text-muted"}
+              >
+                {translate(locale, "Done")}
+              </span>
+            </li>
+          </ol>
+        </nav>
+      </header>
 
-      <Card className="mt-5">
-        <CardContent className="p-5 sm:p-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">
-            {currentStep === "done"
-              ? translate(locale, "All set")
-              : translate(locale, `Step ${setupSteps.indexOf(currentStep) + 1} of ${setupSteps.length}`)}
-          </p>
-          <h2 className="mt-2 text-2xl font-medium tracking-[-0.05em] text-ink">
-            {translate(locale, stepHeadings[currentStep])}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {translate(locale, stepDescriptions[currentStep])}
-          </p>
+      <section className="mt-8">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">
+          {currentStep === "done"
+            ? translate(locale, "All set")
+            : translate(locale, `Step ${setupSteps.indexOf(currentStep as (typeof setupSteps)[number]) + 1} of ${setupSteps.length}`)}
+        </p>
+        <h1 className="mt-3 text-3xl font-medium tracking-[-0.05em] text-ink sm:text-4xl">
+          {translate(locale, stepHeadings[currentStep])}
+        </h1>
+        <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
+          {translate(locale, stepDescriptions[currentStep])}
+        </p>
 
-          <div className="mt-6">
+        <div className="mt-7 grid gap-5">
             {currentStep === "business" && (
               <WorkspaceSettingsForm
                 formId="onboarding-business-form"
@@ -329,10 +454,8 @@ export function WorkspaceOnboarding({
             {currentStep === "services" && (
               <CatalogServiceSection
                 currency={initialSettings.currency}
-                onSaved={(name) => {
-                  setHasService(true);
-                  setServiceName(name);
-                  void refreshCatalog();
+                onSaved={async () => {
+                  await refreshCatalog();
                 }}
                 onboarding
                 owner
@@ -342,10 +465,9 @@ export function WorkspaceOnboarding({
             )}
             {currentStep === "professionals" && (
               <CatalogProfessionalSection
-                onSaved={(name) => {
-                  setHasProfessional(true);
-                  setProfessionalName(name);
-                  void refreshCatalog();
+                currentUserName={currentUserName}
+                onSaved={async () => {
+                  await refreshCatalog();
                 }}
                 onboarding
                 owner
@@ -355,27 +477,157 @@ export function WorkspaceOnboarding({
               />
             )}
             {currentStep === "team" && (
-              <WorkspaceInvitationForm
-                onCreated={setTeamValue}
-                professionals={catalog.professionals
-                  .filter((professional) => professional.status === "active")
-                  .map(({ id, name }) => ({ id, name }))}
-                tenantId={tenantId}
-              />
+              <div className="grid gap-5">
+                <section aria-labelledby="team-invitations-heading">
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-medium text-ink" id="team-invitations-heading">
+                        {translate(locale, "Team invitations")}
+                      </h2>
+                      <p className="mt-1 text-xs text-muted">
+                        {formatNumber(pendingInvitationCount, locale)} {translate(locale, "pending")}
+                      </p>
+                    </div>
+                  </div>
+                  {invitations.length ? (
+                    <ul className="grid gap-3">
+                      {invitations.map((invitation) => {
+                        const invitationUrl = invitationLinks[invitation.id];
+                        const professionalName = catalog.professionals.find(
+                          (professional) => professional.id === invitation.professionalId,
+                        )?.name;
+                        return (
+                          <li className="grid gap-3 rounded-2xl bg-white p-4" key={invitation.id}>
+                            <div className="flex items-start gap-3">
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
+                                <p className="mt-1 text-xs text-muted">
+                                  {professionalName ?? translate(locale, "No professional assigned")}
+                                </p>
+                              </div>
+                              <Badge variant={invitation.status === "pending" ? "secondary" : "outline"}>
+                                {translate(locale, invitation.status)}
+                              </Badge>
+                              {invitation.status === "pending" && (
+                                <Button
+                                  aria-label={`${translate(locale, "Revoke")} ${invitation.email}`}
+                                  disabled={recordBusyId === invitation.id}
+                                  onClick={() => void revokeInvitation(invitation.id)}
+                                  size="icon-sm"
+                                  variant="ghost"
+                                >
+                                  <span aria-hidden="true">×</span>
+                                </Button>
+                              )}
+                            </div>
+                            {invitationUrl && (
+                              <div className="grid gap-2 border-t border-line pt-3">
+                                <Field>
+                                  <FieldLabel htmlFor={`invitation-link-${invitation.id}`}>
+                                    {translate(locale, "One-time invitation link")}
+                                  </FieldLabel>
+                                  <Input
+                                    id={`invitation-link-${invitation.id}`}
+                                    onFocus={(event) => event.currentTarget.select()}
+                                    readOnly
+                                    value={invitationUrl}
+                                  />
+                                </Field>
+                                <div className="flex flex-wrap gap-2">
+                                  <Button
+                                    onClick={() => void copyInvitationLink(invitation.id, invitationUrl)}
+                                    size="sm"
+                                    variant="outline"
+                                  >
+                                    {translate(locale, copiedInvitationId === invitation.id ? "Copied" : "Copy link")}
+                                  </Button>
+                                  <a
+                                    className="inline-flex min-h-9 items-center rounded-full bg-forest px-4 text-xs font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                    href={getWhatsAppShareUrl(
+                                      invitationUrl,
+                                      translate(locale, "Accept your Revoo invitation"),
+                                    )}
+                                    rel="noopener noreferrer"
+                                    target="_blank"
+                                  >
+                                    {translate(locale, "Share with WhatsApp")}
+                                  </a>
+                                </div>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="rounded-2xl bg-white px-4 py-6 text-xs text-muted">
+                      {translate(locale, "No invitations have been created for this workspace.")}
+                    </p>
+                  )}
+                </section>
+                <WorkspaceInvitationForm
+                  onInvitationCreated={addInvitation}
+                  onboarding
+                  professionals={catalog.professionals
+                    .filter((professional) => professional.status === "active")
+                    .map(({ id, name }) => ({ id, name }))}
+                  tenantId={tenantId}
+                />
+              </div>
             )}
             {currentStep === "clients" && (
-              <CustomerForm
-                mode="onboarding"
-                onSaved={setClientValue}
-                tenantId={tenantId}
-              />
+              <div className="grid gap-5">
+                <section aria-labelledby="onboarding-customers-heading">
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <h2 className="text-sm font-medium text-ink" id="onboarding-customers-heading">
+                      {formatNumber(customerCount, locale)} {translate(locale, "Clients")}
+                    </h2>
+                  </div>
+                  {customers.length ? (
+                    <ul className="grid gap-3">
+                      {customers.map((customer) => (
+                        <li className="flex items-center gap-3 rounded-2xl bg-white p-4" key={customer.id}>
+                          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                            {customer.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-ink">{customer.name}</p>
+                            <p className="mt-1 truncate text-xs text-muted">{customer.phone}</p>
+                          </div>
+                          <Button
+                            aria-label={`${translate(locale, "Archive customer")} ${customer.name}`}
+                            disabled={recordBusyId === customer.id}
+                            onClick={() => void archiveCustomer(customer.id)}
+                            size="icon-sm"
+                            variant="ghost"
+                          >
+                            <span aria-hidden="true">×</span>
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="rounded-2xl bg-white px-4 py-6 text-xs text-muted">
+                      {translate(locale, "Customers you add will appear here.")}
+                    </p>
+                  )}
+                </section>
+                <CustomerForm
+                  mode="onboarding"
+                  onSaved={(customer) => {
+                    setCustomers((current) => [customer, ...current.filter((item) => item.id !== customer.id)]);
+                    setMessage(translate(locale, "Customer saved."));
+                  }}
+                  tenantId={tenantId}
+                />
+              </div>
             )}
             {currentStep === "done" && (
-              <div className="grid gap-4">
-                <label className="grid gap-2 text-xs font-medium text-ink">
-                  {translate(locale, "Public booking link")}
-                  <Input readOnly value={publicBookingUrl} />
-                </label>
+              <div className="grid gap-4 rounded-2xl bg-white p-4 sm:p-6">
+                <Field>
+                  <FieldLabel htmlFor="public-booking-link">{translate(locale, "Public booking link")}</FieldLabel>
+                  <Input id="public-booking-link" readOnly value={publicBookingUrl} />
+                </Field>
                 <Button href={publicBookingPath} rightIcon={<span aria-hidden="true">→</span>}>
                   {translate(locale, "Make the first booking")}
                 </Button>
@@ -384,27 +636,29 @@ export function WorkspaceOnboarding({
                 </Button>
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
+
+      {message && <p aria-live="polite" className="mt-4 text-xs text-forest">{message}</p>}
 
       {currentStep !== "done" && (
-        <div className="fixed inset-x-0 bottom-[68px] z-20 border-t border-line bg-paper/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur md:bottom-0 md:left-[248px]">
-          <div className="mx-auto flex max-w-3xl items-center gap-3">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:left-1/2 sm:right-auto sm:w-full sm:max-w-[920px] sm:-translate-x-1/2 sm:rounded-t-2xl">
+          <div className="mx-auto flex max-w-[760px] items-center gap-3">
             {(currentStep === "team" || currentStep === "clients") && (
               <Button
                 className="shrink-0"
                 disabled={busy}
                 onClick={() => void skipOptionalStep()}
+                  size="sm"
                 variant="outline"
               >
                 {translate(locale, "Skip this step")}
               </Button>
             )}
             <div className="min-w-0 flex-1">
-              {error && <p aria-live="assertive" className="mb-1 text-xs text-red-700">{error}</p>}
+                {error && <p aria-live="assertive" className="mb-2 text-xs text-red-700">{error}</p>}
               {missingRequirement && (
-                <p className="mb-1 text-xs text-muted">{translate(locale, missingRequirement)}</p>
+                  <p className="mb-2 text-xs text-muted">{translate(locale, missingRequirement)}</p>
               )}
               <Button
                 className="w-full"
@@ -414,7 +668,7 @@ export function WorkspaceOnboarding({
                 onClick={currentStep === "business" ? undefined : () => void continueStep(currentStep)}
                 type={currentStep === "business" ? "submit" : "button"}
               >
-                {translate(locale, "Continue")}
+                {continueLabel}
               </Button>
             </div>
           </div>

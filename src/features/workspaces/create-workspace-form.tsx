@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowRight, Buildings, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, Buildings, CaretDown, WarningCircle } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 
@@ -66,12 +67,15 @@ export function CreateWorkspaceForm() {
   }
 
   return (
-    <form className="mt-8 space-y-5" onSubmit={submit}>
-      <label className="flex flex-col gap-2 text-xs font-medium text-ink" htmlFor="business-name">
-        {translate(locale, "Business name")}
+    <form className="mt-5 grid gap-3" onSubmit={submit}>
+      <FieldGroup className="gap-3">
+      <Field className="grid min-h-[76px] content-center gap-1 rounded-[1.4rem] border border-brand bg-white px-5 py-3 transition focus-within:ring-4 focus-within:ring-brand/15">
+        <FieldLabel className="text-xs font-medium text-muted-foreground" htmlFor="business-name">
+          {translate(locale, "Business name")}
+        </FieldLabel>
         <input
           autoComplete="organization"
-          className="min-h-12 rounded-xl border border-line bg-white px-4 text-sm outline-none transition focus:border-forest/50 focus:ring-4 focus:ring-forest/5"
+          className="min-w-0 bg-transparent text-lg font-normal text-ink outline-none placeholder:text-muted-foreground/70"
           id="business-name"
           maxLength={80}
           minLength={2}
@@ -80,13 +84,15 @@ export function CreateWorkspaceForm() {
           required
           value={name}
         />
-      </label>
+      </Field>
 
-      <div className="grid grid-cols-1 gap-4">
-        <label className="flex flex-col gap-2 text-xs font-medium text-ink" htmlFor="currency">
+      <Field className="grid min-h-[72px] content-center gap-1 rounded-[1.4rem] bg-white px-5 py-3">
+        <FieldLabel className="text-xs font-medium text-muted-foreground" htmlFor="currency">
           {translate(locale, "Currency")}
+        </FieldLabel>
+        <span className="relative flex items-center">
           <select
-            className="min-h-12 rounded-xl border border-line bg-white px-4 text-sm outline-none transition focus:border-forest/50 focus:ring-4 focus:ring-forest/5"
+            className="min-h-7 w-full appearance-none bg-transparent pr-8 text-lg font-normal text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand"
             id="currency"
             onChange={(event) => setCurrency(event.target.value)}
             value={currency}
@@ -95,21 +101,23 @@ export function CreateWorkspaceForm() {
             <option value="GBP">{translate(locale, "Pound sterling")} · GBP</option>
             <option value="USD">{translate(locale, "US dollar")} · USD</option>
           </select>
-        </label>
-      </div>
+          <CaretDown aria-hidden="true" className="pointer-events-none absolute right-0 text-muted-foreground" size={18} />
+        </span>
+      </Field>
+      </FieldGroup>
 
       {error && (
-        <p aria-live="polite" className="flex gap-2 rounded-xl border border-[#eac8b8] bg-accent-soft px-3.5 py-3 text-xs leading-5 text-[#7f4934]" role="alert">
+        <p aria-live="polite" className="flex gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-3 text-xs leading-5 text-danger-deep" role="alert">
           <WarningCircle className="mt-0.5 shrink-0" size={15} /> {error}
         </p>
       )}
 
       <button
-        className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-px hover:bg-[#20483b] active:scale-[0.98] disabled:cursor-wait disabled:opacity-65"
+        className="group mt-3 inline-flex min-h-[64px] w-full items-center justify-center gap-3 rounded-full bg-ink px-5 text-base font-medium text-white transition hover:bg-black active:scale-[0.99] disabled:cursor-wait disabled:opacity-65 sm:text-lg"
         disabled={busy}
         type="submit"
       >
-        <Buildings size={17} />
+        <Buildings size={21} />
         {translate(locale, busy ? "Setting up…" : "Create workspace")}
         {!busy && <ArrowRight className="transition-transform group-hover:translate-x-0.5" size={16} />}
       </button>

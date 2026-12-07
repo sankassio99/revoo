@@ -7,7 +7,13 @@ import { translate } from "@/lib/i18n/messages";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 
-export function SignOutButton({ className }: { className?: string } = {}) {
+export function SignOutButton({
+  className,
+  showIcon = true,
+}: {
+  className?: string;
+  showIcon?: boolean;
+} = {}) {
   const { locale } = useLanguage();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -35,7 +41,8 @@ export function SignOutButton({ className }: { className?: string } = {}) {
       onClick={() => void signOut()}
       type="button"
     >
-      <SignOut size={16} /> {translate(locale, busy ? "Signing out…" : "Sign out")}
+      {showIcon && <SignOut size={16} />}
+      {translate(locale, busy ? "Signing out…" : "Sign out")}
     </button>
   );
 }

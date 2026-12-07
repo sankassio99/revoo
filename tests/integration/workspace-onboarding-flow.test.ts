@@ -3,6 +3,8 @@ import { adminDb } from "@/lib/firebase/admin";
 import {
   createProfessional,
   createService,
+  listCatalog,
+  updateCatalogRecord,
 } from "@/features/catalog/catalog.service";
 import {
   createWorkspace,
@@ -11,6 +13,8 @@ import {
 import {
   acceptInvitation,
   createInvitation,
+  listInvitations,
+  revokeInvitation,
 } from "@/features/workspaces/invitation.service";
 import {
   getWorkspaceOnboarding,
@@ -46,8 +50,8 @@ describe("workspace onboarding flow", () => {
 
     await expect(getWorkspaceOnboarding(owner, tenantId)).resolves.toEqual({
       status: "in_progress",
-      currentStep: "business",
-      completedSteps: [],
+      currentStep: "services",
+      completedSteps: ["business"],
       skippedSteps: [],
     });
 
@@ -61,8 +65,31 @@ describe("workspace onboarding flow", () => {
       currency: "EUR",
       timeZone: "UTC",
     });
+    await adminDb.doc(`tenants/${existingTenantId}/settings/onboarding`).set({
+      status: "in_progress",
+      currentStep: "business",
+      completedSteps: [],
+      skippedSteps: [],
+    });
 
-    await expect(getWorkspaceOnboarding(owner, existingTenantId)).resolves.toBeNull();
+    await expect(getWorkspaceOnboarding(owner, existingTenantId)).resolves.toEqual({
+      status: "in_progress",
+      currentStep: "business",
+      completedSteps: [],
+      skippedSteps: [],
+    });
+
+    const workspaceWithoutSetupStateId = adminDb.collection("tenants").doc().id;
+    await adminDb.doc(`tenants/${workspaceWithoutSetupStateId}/members/${owner.uid}`).set({
+      role: "owner",
+      status: "active",
+    });
+    await adminDb.doc(`tenants/${workspaceWithoutSetupStateId}`).set({
+      name: "Legacy studio",
+      currency: "EUR",
+      timeZone: "UTC",
+    });
+    await expect(getWorkspaceOnboarding(owner, workspaceWithoutSetupStateId)).resolves.toBeNull();
   });
 
   it("requires the owner to satisfy required steps and persists optional skips", async () => {
@@ -72,10 +99,6 @@ describe("workspace onboarding flow", () => {
       timeZone: "UTC",
     });
 
-    await expect(updateWorkspaceOnboarding(owner, tenantId, {
-      action: "advance",
-      fromStep: "business",
-    })).resolves.toMatchObject({ currentStep: "services" });
     await expect(getWorkspaceOnboarding(owner, tenantId)).resolves.toMatchObject({
       currentStep: "services",
       completedSteps: ["business"],
@@ -113,7 +136,7 @@ describe("workspace onboarding flow", () => {
       fromStep: "professionals",
     })).rejects.toThrow("Add at least one professional before continuing.");
 
-    await createProfessional(owner, tenantId, {
+    const professionalId = await createProfessional(owner, tenantId, {
       name: "Avery",
       serviceIds: [serviceId],
     });
@@ -148,6 +171,16 @@ describe("workspace onboarding flow", () => {
       currentStep: "done",
       skippedSteps: ["team", "clients"],
     });
+
+    await updateCatalogRecord(owner, tenantId, "service", serviceId, { status: "inactive" });
+    await updateCatalogRecord(owner, tenantId, "professional", professionalId, { status: "inactive" });
+    const catalogAfterDeactivation = await listCatalog(owner, tenantId);
+    expect(catalogAfterDeactivation.services).toContainEqual(
+      expect.objectContaining({ id: serviceId, status: "inactive" }),
+    );
+    expect(catalogAfterDeactivation.professionals).toContainEqual(
+      expect.objectContaining({ id: professionalId, status: "inactive" }),
+    );
   });
 
   it("rejects staff access and discards only onboarding state when skipped", async () => {
@@ -199,6 +232,18 @@ describe("workspace onboarding flow", () => {
       email: "assigned-staff@example.test",
       professionalId,
     });
+    const invitationSummaries = await listInvitations(owner, tenantId);
+    expect(invitationSummaries).toContainEqual(expect.objectContaining({
+      id: invitation.invitationId,
+      email: "assigned-staff@example.test",
+      status: "pending",
+      professionalId,
+    }));
+    const storedInvitation = await adminDb
+      .doc(`tenants/${tenantId}/invitations/${invitation.invitationId}`)
+      .get();
+    expect(storedInvitation.get("token")).toBeUndefined();
+
     const invitee: SessionUser = {
       uid: "onboarding-assigned-staff",
       email: "assigned-staff@example.test",
@@ -213,5 +258,17 @@ describe("workspace onboarding flow", () => {
       .doc(`tenants/${tenantId}/members/${invitee.uid}`)
       .get();
     expect(membership.data()).toMatchObject({ professionalId });
+
+    const revoked = await createInvitation(owner, tenantId, {
+      email: "revoked-staff@example.test",
+      professionalId,
+    });
+    await revokeInvitation(owner, tenantId, {
+      action: "revoke",
+      invitationId: revoked.invitationId,
+    });
+    await expect(listInvitations(owner, tenantId)).resolves.toContainEqual(
+      expect.objectContaining({ id: revoked.invitationId, status: "revoked", professionalId }),
+    );
   });
 });

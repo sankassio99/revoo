@@ -30,10 +30,11 @@ export default async function WorkspaceOnboardingPage() {
   return (
     <WorkspaceOnboarding
       initialCatalog={catalog}
-      initialClientValue={customers[0]?.name ?? ""}
+      currentUserName={user.displayName ?? ""}
+      initialCustomers={customers.map(({ id, name, phone }) => ({ id, name, phone }))}
+      initialInvitations={invitations}
       initialSettings={settings}
       initialState={state}
-      initialTeamValue={invitations[0]?.email ?? ""}
       tenantId={workspace.tenantId}
       workspaceName={workspace.name}
     />

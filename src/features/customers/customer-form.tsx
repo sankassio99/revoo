@@ -2,6 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import type { CustomerRecord } from "@/features/customers/customer.service";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
@@ -11,11 +18,13 @@ export function CustomerForm({
   initial,
   mode = "full",
   onSaved,
+  onBusyChange,
 }: {
   tenantId: string;
   initial?: CustomerRecord;
   mode?: "full" | "onboarding";
-  onSaved?: (customerName: string) => void;
+  onSaved?: (customer: Pick<CustomerRecord, "id" | "name" | "phone">) => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
@@ -28,6 +37,7 @@ export function CustomerForm({
     setError("");
     setMessage("");
     setBusy(true);
+    onBusyChange?.(true);
 
     const form = event.currentTarget;
     const fields = new FormData(form);
@@ -64,12 +74,21 @@ export function CustomerForm({
       if (!response.ok) {
         throw new Error(translate(locale, result.error ?? "Customer could not be saved."));
       }
+      if (!initial && !result.id) {
+        throw new Error(translate(locale, "Customer could not be saved."));
+      }
 
       if (!initial) form.reset();
       setMessage(result.possibleDuplicate
         ? translate(locale, "Customer saved. A similar name or phone number already exists; check before adding another record.")
         : translate(locale, "Customer saved."));
-      onSaved?.(fieldText("name"));
+      if (!initial && result.id) {
+        onSaved?.({
+          id: result.id,
+          name: fieldText("name").trim(),
+          phone: fieldText("phone").trim(),
+        });
+      }
       router.refresh();
     } catch (submissionError) {
       setError(
@@ -79,83 +98,98 @@ export function CustomerForm({
       );
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
   return (
-    <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-      <label className="grid gap-2 text-xs font-medium text-ink">
-        {translate(locale, "Customer name")}
-        <input
-          autoComplete="name"
-          className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
-          maxLength={120}
-          name="name"
-          required
-          defaultValue={initial?.name}
-        />
-      </label>
-      <label className="grid gap-2 text-xs font-medium text-ink">
-        {translate(locale, "Phone")}
-        <input
-          autoComplete="tel"
-          className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
-          maxLength={24}
-          name="phone"
-          required
-          type="tel"
-          defaultValue={initial?.phone}
-        />
-      </label>
-      {mode === "full" && <label className="grid gap-2 text-xs font-medium text-ink">
-        {translate(locale, "Email")} <span className="font-normal text-muted">{translate(locale, "Optional")}</span>
+    <form onSubmit={submit}>
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor="customer-name">{translate(locale, "Customer name")}</FieldLabel>
+          <input
+            autoComplete="name"
+            className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
+            id="customer-name"
+            maxLength={120}
+            name="name"
+            required
+            defaultValue={initial?.name}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="customer-phone">{translate(locale, "Phone")}</FieldLabel>
+          <input
+            autoComplete="tel"
+            className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
+            id="customer-phone"
+            maxLength={24}
+            name="phone"
+            required
+            type="tel"
+            defaultValue={initial?.phone}
+          />
+        </Field>
+        {mode === "full" && <Field>
+          <FieldLabel htmlFor="customer-email">
+            {translate(locale, "Email")} <span className="font-normal text-muted">{translate(locale, "Optional")}</span>
+          </FieldLabel>
         <input
           autoComplete="email"
           className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
+          id="customer-email"
           name="email"
           type="email"
           defaultValue={initial?.email ?? ""}
         />
-      </label>}
-      {mode === "full" && <label className="grid gap-2 text-xs font-medium text-ink sm:col-span-2">
-        {translate(locale, "Notes")} <span className="font-normal text-muted">{translate(locale, "Optional")}</span>
+        </Field>}
+        {mode === "full" && <Field className="sm:col-span-2">
+          <FieldLabel htmlFor="customer-notes">
+            {translate(locale, "Notes")} <span className="font-normal text-muted">{translate(locale, "Optional")}</span>
+          </FieldLabel>
         <textarea
           className="min-h-20 resize-y rounded-xl border border-line bg-white px-3.5 py-3 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
+          id="customer-notes"
           maxLength={2000}
           name="notes"
           defaultValue={initial?.notes}
         />
-      </label>}
-      {mode === "full" && <fieldset className="grid gap-3 rounded-xl bg-[#f0eee7] p-4 sm:col-span-2">
-        <legend className="text-xs font-medium text-ink">{translate(locale, "Communication preferences")}</legend>
+        </Field>}
+        {mode === "full" && <FieldSet className="rounded-xl bg-[#f0eee7] p-4 sm:col-span-2">
+        <FieldLegend className="text-ink">{translate(locale, "Communication preferences")}</FieldLegend>
         {[
           { key: "whatsappService", label: "WhatsApp for appointment/service messages" },
           { key: "whatsappMarketing", label: "WhatsApp for marketing and reactivation" },
           { key: "emailMarketing", label: "Email for marketing and reactivation" },
         ].map((preference) => (
-          <label className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted" key={preference.key}>
+          <Field className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted" key={preference.key}>
+            <FieldLabel htmlFor={preference.key}>
             {translate(locale, preference.label)}
+            </FieldLabel>
             <select
               className="min-h-9 rounded-lg border border-line bg-white px-2 text-xs text-ink"
               defaultValue={initial?.communicationPreferences[preference.key as keyof CustomerRecord["communicationPreferences"]] ?? "unknown"}
+              id={preference.key}
               name={preference.key}
             >
               <option value="unknown">{translate(locale, "Not recorded")}</option>
               <option value="granted">{translate(locale, "Permission given")}</option>
               <option value="denied">{translate(locale, "Opted out / denied")}</option>
             </select>
-          </label>
+          </Field>
         ))}
-        <label className="grid gap-2 text-[11px] text-muted">
+        <Field>
+          <FieldLabel htmlFor="customer-consent-method">
           {translate(locale, "How was the preference captured?")}
-          <select className="min-h-9 rounded-lg border border-line bg-white px-2 text-xs text-ink" defaultValue="in_person" name="consentMethod">
+          </FieldLabel>
+          <select className="min-h-9 rounded-lg border border-line bg-white px-2 text-xs text-ink" defaultValue="in_person" id="customer-consent-method" name="consentMethod">
             <option value="in_person">{translate(locale, "In person")}</option>
             <option value="phone">{translate(locale, "Phone")}</option>
             <option value="website">{translate(locale, "Website")}</option>
             <option value="other">{translate(locale, "Other")}</option>
           </select>
-        </label>
-      </fieldset>}
+        </Field>
+        </FieldSet>}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <button
           className="inline-flex min-h-11 items-center justify-center rounded-full bg-forest px-5 text-xs font-medium text-white transition hover:bg-[#20483b] disabled:opacity-60"
@@ -167,6 +201,7 @@ export function CustomerForm({
         {message && <p aria-live="polite" className="text-xs text-forest">{message}</p>}
         {error && <p aria-live="assertive" className="text-xs text-red-700">{error}</p>}
       </div>
+      </FieldGroup>
     </form>
   );
 }

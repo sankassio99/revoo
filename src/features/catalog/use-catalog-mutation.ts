@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 
-export function useCatalogMutation(tenantId: string) {
+export function useCatalogMutation(
+  tenantId: string,
+  onBusyChange?: (busy: boolean) => void,
+) {
   const router = useRouter();
   const { locale } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -14,6 +17,7 @@ export function useCatalogMutation(tenantId: string) {
 
   async function save(method: "POST" | "PATCH", payload: Record<string, unknown>) {
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     setMessage("");
     try {
@@ -34,6 +38,7 @@ export function useCatalogMutation(tenantId: string) {
       return false;
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
