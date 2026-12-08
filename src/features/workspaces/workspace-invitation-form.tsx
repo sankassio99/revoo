@@ -23,6 +23,7 @@ export function WorkspaceInvitationForm({
   onCreated,
   onInvitationCreated,
   onBusyChange,
+  onCancel,
   onboarding = false,
 }: {
   tenantId: string;
@@ -30,6 +31,7 @@ export function WorkspaceInvitationForm({
   onCreated?: (email: string) => void;
   onInvitationCreated?: (invitation: CreatedInvitation) => void;
   onBusyChange?: (busy: boolean) => void;
+  onCancel?: () => void;
   onboarding?: boolean;
 }) {
   const router = useRouter();
@@ -95,14 +97,12 @@ export function WorkspaceInvitationForm({
   }
 
   return (
-    <section aria-labelledby="invite-heading" className="rounded-sm bg-[#f0eee7] p-4">
-      <h2 className="text-sm font-medium text-ink" id="invite-heading">{translate(locale, "Invite a staff member")}</h2>
-      <p className="mt-1 text-xs leading-5 text-muted">{translate(locale, "The invitation expires after seven days and can only be accepted by the matching verified email account.")}</p>
+    <section aria-labelledby="invite-heading" className="rounded-sm py-4">
       <form className="mt-5" onSubmit={create}>
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="invited-team-email">{translate(locale, "Team member's email")}</FieldLabel>
-            <Input autoComplete="email" id="invited-team-email" onChange={(event) => setEmail(event.target.value)} required type="email" value={email} />
+            <Input autoComplete="email" id="invited-team-email" onChange={(event) => setEmail(event.target.value)} required type="email" value={email} variant="outlined" />
           </Field>
           <Field>
             <FieldLabel htmlFor="invited-professional">{translate(locale, "Assign to professional")}</FieldLabel>
@@ -123,9 +123,16 @@ export function WorkspaceInvitationForm({
         {professionals.length === 0 && (
           <p className="text-xs text-muted">{translate(locale, "Create a professional before inviting team members.")}</p>
         )}
-        <Button className="w-full" disabled={busy || professionals.length === 0} type="submit" variant={onboarding ? "accent" : "default"}>
-          {translate(locale, busy ? "Working…" : "Create invitation")}
-        </Button>
+        <div className="flex items-center justify-end gap-2">
+          {onCancel && (
+            <Button disabled={busy} onClick={onCancel} type="button" variant="ghost">
+              {translate(locale, "Cancel")}
+            </Button>
+          )}
+          <Button className={onCancel ? undefined : "w-full"} disabled={busy || professionals.length === 0} type="submit" variant={onboarding ? "accent" : "default"}>
+            {translate(locale, busy ? "Working…" : "Create invitation")}
+          </Button>
+        </div>
         </FieldGroup>
       </form>
       {!onboarding && inviteUrl && (

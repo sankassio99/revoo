@@ -3,6 +3,12 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -103,7 +109,9 @@ export function WorkspaceOnboarding({
   const [catalog, setCatalog] = useState(initialCatalog);
   const [invitations, setInvitations] = useState(initialInvitations);
   const [invitationLinks, setInvitationLinks] = useState<Record<string, string>>({});
+  const [invitationFormOpen, setInvitationFormOpen] = useState(false);
   const [customers, setCustomers] = useState(initialCustomers);
+  const [customerFormOpen, setCustomerFormOpen] = useState(false);
   const [businessName, setBusinessName] = useState(initialSettings.name);
   const [busy, setBusy] = useState(false);
   const [businessFormBusy, setBusinessFormBusy] = useState(false);
@@ -489,6 +497,9 @@ export function WorkspaceOnboarding({
                         {formatNumber(pendingInvitationCount, locale)} {translate(locale, "pending")}
                       </p>
                     </div>
+                    <Button disabled={busy} onClick={() => setInvitationFormOpen(true)} size="sm" type="button" variant="accent">
+                      {translate(locale, "Create invitation")}
+                    </Button>
                   </div>
                   {invitations.length ? (
                     <ul className="grid gap-3">
@@ -566,14 +577,28 @@ export function WorkspaceOnboarding({
                     </p>
                   )}
                 </section>
-                <WorkspaceInvitationForm
-                  onInvitationCreated={addInvitation}
-                  onboarding
-                  professionals={catalog.professionals
-                    .filter((professional) => professional.status === "active")
-                    .map(({ id, name }) => ({ id, name }))}
-                  tenantId={tenantId}
-                />
+                {invitationFormOpen && (
+                  <Dialog open={invitationFormOpen} onOpenChange={setInvitationFormOpen}>
+                    <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>{translate(locale, "Create invitation")}</DialogTitle>
+                      </DialogHeader>
+                      <WorkspaceInvitationForm
+                        onBusyChange={setBusy}
+                        onCancel={() => setInvitationFormOpen(false)}
+                        onInvitationCreated={(invitation) => {
+                          addInvitation(invitation);
+                          setInvitationFormOpen(false);
+                        }}
+                        onboarding
+                        professionals={catalog.professionals
+                          .filter((professional) => professional.status === "active")
+                          .map(({ id, name }) => ({ id, name }))}
+                        tenantId={tenantId}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                )}
               </div>
             )}
             {currentStep === "clients" && (
@@ -583,6 +608,9 @@ export function WorkspaceOnboarding({
                     <h2 className="text-sm font-medium text-ink" id="onboarding-customers-heading">
                       {formatNumber(customerCount, locale)} {translate(locale, "Clients")}
                     </h2>
+                    <Button onClick={() => setCustomerFormOpen(true)} size="sm" type="button" variant="accent">
+                      {translate(locale, "Add client")}
+                    </Button>
                   </div>
                   {customers.length ? (
                     <ul className="grid gap-3">
@@ -613,14 +641,26 @@ export function WorkspaceOnboarding({
                     </p>
                   )}
                 </section>
-                <CustomerForm
-                  mode="onboarding"
-                  onSaved={(customer) => {
-                    setCustomers((current) => [customer, ...current.filter((item) => item.id !== customer.id)]);
-                    setMessage(translate(locale, "Customer saved."));
-                  }}
-                  tenantId={tenantId}
-                />
+                {customerFormOpen && (
+                  <Dialog open={customerFormOpen} onOpenChange={setCustomerFormOpen}>
+                    <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>{translate(locale, "Add client")}</DialogTitle>
+                      </DialogHeader>
+                      <CustomerForm
+                        mode="onboarding"
+                        onBusyChange={setBusy}
+                        onCancel={() => setCustomerFormOpen(false)}
+                        onSaved={(customer) => {
+                          setCustomers((current) => [customer, ...current.filter((item) => item.id !== customer.id)]);
+                          setMessage(translate(locale, "Customer saved."));
+                          setCustomerFormOpen(false);
+                        }}
+                        tenantId={tenantId}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                )}
               </div>
             )}
             {currentStep === "done" && (
@@ -655,7 +695,8 @@ export function WorkspaceOnboarding({
               </Button>
             )}
             <div className="min-w-0 flex-1">
-                {error && <p aria-live="assertive" className="mb-2 text-xs text-red-700">{error}</p>}
+              {message && <p aria-live="polite" className="mb-2 text-xs text-forest">{message}</p>}
+              {error && <p aria-live="assertive" className="mb-2 text-xs text-red-700">{error}</p>}
               {missingRequirement && (
                   <p className="mb-2 text-xs text-muted">{translate(locale, missingRequirement)}</p>
               )}

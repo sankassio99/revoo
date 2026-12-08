@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldGroup,
@@ -19,12 +20,14 @@ export function CustomerForm({
   mode = "full",
   onSaved,
   onBusyChange,
+  onCancel,
 }: {
   tenantId: string;
   initial?: CustomerRecord;
   mode?: "full" | "onboarding";
   onSaved?: (customer: Pick<CustomerRecord, "id" | "name" | "phone">) => void;
   onBusyChange?: (busy: boolean) => void;
+  onCancel?: () => void;
 }) {
   const router = useRouter();
   const { locale } = useLanguage();
@@ -104,7 +107,7 @@ export function CustomerForm({
 
   return (
     <form onSubmit={submit}>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2 rounded-sm bg-[#f0eee7] p-4">
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="customer-name">{translate(locale, "Customer name")}</FieldLabel>
           <input
@@ -191,6 +194,11 @@ export function CustomerForm({
         </Field>
         </FieldSet>}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+        {onCancel && (
+          <Button disabled={busy} onClick={onCancel} type="button" variant="ghost">
+            {translate(locale, "Cancel")}
+          </Button>
+        )}
         <button
           className="inline-flex min-h-11 items-center justify-center rounded-full bg-forest px-5 text-xs font-medium text-white transition hover:bg-[#20483b] disabled:opacity-60"
           disabled={busy}
