@@ -31,7 +31,7 @@ The system MUST calculate monthly revenue and completed-appointment count from c
 - **THEN** the summary displays zero revenue, zero completed appointments, zero average ticket, and zero customers served with an appropriate empty state
 
 ### Requirement: Daily revenue visualization
-The report MUST display completed-appointment revenue by workspace-local day for every day in the selected month. Days without qualifying revenue MUST be represented as zero. The chart MUST identify the highest-revenue day when revenue exists and provide an equivalent accessible text summary.
+The report MUST display completed-appointment revenue by workspace-local day for every day in the selected month. Days without qualifying revenue MUST be represented as zero. The chart MUST identify the highest-revenue day when revenue exists, provide an equivalent accessible text summary, and show that day's date and formatted revenue in a tooltip when a bar is clicked.
 
 #### Scenario: Month includes completed revenue
 - **WHEN** the selected month has one or more completed appointments with valid revenue
@@ -40,6 +40,10 @@ The report MUST display completed-appointment revenue by workspace-local day for
 #### Scenario: Month has no completed revenue
 - **WHEN** the selected month has no valid completed-appointment revenue
 - **THEN** every day has a zero value and no misleading best-day result is shown
+
+#### Scenario: View a day's revenue
+- **WHEN** a user clicks a daily bar
+- **THEN** a tooltip shows the workspace-local date and currency-formatted revenue for that day
 
 ### Requirement: Popular services
 The report MUST rank service snapshot names by completed-appointment count for the selected month and show each service's count and revenue. It MUST show up to the four highest-ranked services and MUST NOT include non-completed appointments.

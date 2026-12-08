@@ -107,6 +107,24 @@ test("marks Reports active in the mobile bottom navigation and uses the workspac
   await expect(page.getByText("Your studio", { exact: true })).toBeVisible();
 });
 
+test("shows a day's revenue when its report chart bar is clicked", async ({ page }) => {
+  await page.goto("/workspace/reports");
+
+  const chart = page.getByRole("group", { name: /Revenue by day/ });
+  const bar = chart.getByRole("button").first();
+  const label = await bar.getAttribute("aria-label");
+  const labelParts = /^Revenue on (.+): (.+)$/.exec(label ?? "");
+  if (!labelParts) throw new Error("The daily bar must describe its date and revenue.");
+  const [, dateLabel, amountLabel] = labelParts;
+
+  await bar.click();
+
+  const tooltip = page.getByRole("dialog");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText(dateLabel);
+  await expect(tooltip).toContainText(amountLabel);
+});
+
 test("opens Settings destinations from the expandable group", async ({ page }) => {
   await page.goto("/workspace/settings");
 

@@ -18,23 +18,23 @@ describe("resolveNavigation", () => {
       activeHref: "/workspace",
       activeGroup: null,
     });
-
-    describe("resolveWorkspaceBottomNavigation", () => {
-      it.each([
-        ["/workspace", "home"],
-        ["/workspace/appointments", "calendar"],
-        ["/workspace/settings/team", "settings"],
-        ["/workspace/reports", "reports"],
-        ["/workspace/unknown", ""],
-      ])("selects %s as the active mobile destination", (pathname, activeKey) => {
-        expect(
-          resolveWorkspaceBottomNavigation(pathname, bottomNavigationItems),
-        ).toBe(activeKey);
-      });
-    });
     expect(resolveNavigation("/workspace/unknown")).toEqual({
       activeHref: null,
       activeGroup: null,
+    });
+  });
+
+  describe("resolveWorkspaceBottomNavigation", () => {
+    it.each([
+      ["/workspace", "home"],
+      ["/workspace/appointments", "calendar"],
+      ["/workspace/settings/team", "settings"],
+      ["/workspace/reports", "reports"],
+      ["/workspace/unknown", ""],
+    ])("selects the active destination for %s", (pathname, activeKey) => {
+      expect(
+        resolveWorkspaceBottomNavigation(pathname, bottomNavigationItems),
+      ).toBe(activeKey);
     });
   });
 

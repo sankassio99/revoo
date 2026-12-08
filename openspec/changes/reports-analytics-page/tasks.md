@@ -13,6 +13,7 @@
 - [x] 2.4 Render summary cards, daily revenue chart with accessible values, top four services, and appropriate empty states.
 - [x] 2.5 Add or update localized report labels and use existing locale/currency formatting utilities.
 - [x] 2.6 Add Reports as a separate mobile bottom-navigation destination and reuse the Settings workspace header on the Reports page.
+- [x] 2.7 Show the selected day and formatted revenue in an accessible tooltip when a daily chart bar is clicked.
 
 ## 3. Verification
 

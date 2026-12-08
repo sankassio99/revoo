@@ -4,6 +4,12 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/ui/card";
 import { AppHeader } from "@/components/ui/app-header";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { SectionTitle } from "@/components/ui/section-title";
 import { StatCard } from "@/components/ui/stat-card";
 import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional-assignment-notice";
@@ -116,46 +122,51 @@ function ReportChart({
       <div
         aria-label={t("Revenue by day for {month}").replace("{month}", monthLabel)}
         className="mt-5 flex h-36 items-end gap-1"
-        role="img"
+        role="group"
       >
         {report.dailyRevenue.map((day) => {
           const height =
             maxRevenue > 0
               ? Math.max(3, (day.revenueMinorUnits / maxRevenue) * 100)
               : 0;
+          const dateLabel = formattedDay(day.date, locale);
+          const amountLabel = formatCurrency(
+            day.revenueMinorUnits / 100,
+            currency,
+            locale,
+          );
+          const accessibleLabel = t("Revenue on {date}: {amount}")
+            .replace("{date}", dateLabel)
+            .replace("{amount}", amountLabel);
           return (
-            <div
-              className="flex h-full min-w-0 flex-1 items-end"
-              key={day.date}
-            >
-              <span
-                aria-hidden="true"
-                className={`block w-full rounded-t-sm ${
-                  day.date === report.bestRevenueDay
-                    ? "bg-brand"
-                    : "bg-brand/20"
-                }`}
-                style={{ height: `${height}%` }}
-              />
-            </div>
+            <Popover key={day.date}>
+              <PopoverTrigger
+                aria-label={accessibleLabel}
+                className="group relative block h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 bottom-0 block rounded-t-sm ${
+                    day.date === report.bestRevenueDay
+                      ? "bg-brand"
+                      : "bg-brand/20 group-hover:bg-brand/40 group-focus-visible:bg-brand/60"
+                  }`}
+                  style={{ height: `${height}%` }}
+                />
+              </PopoverTrigger>
+              <PopoverContent className="w-40 rounded-sm" side="top">
+                <PopoverTitle className="text-xs text-muted">
+                  {dateLabel}
+                </PopoverTitle>
+                <p className="text-sm font-medium text-ink">{amountLabel}</p>
+              </PopoverContent>
+            </Popover>
           );
         })}
       </div>
       <div aria-hidden="true" className="mt-2 flex justify-between text-[10px] text-muted">
         {ticks.map((day) => <span key={day}>{day}</span>)}
       </div>
-      <ol className="sr-only">
-        {report.dailyRevenue.map((day) => (
-          <li key={day.date}>
-            {t("Revenue on {date}: {amount}")
-              .replace("{date}", formattedDay(day.date, locale))
-              .replace(
-                "{amount}",
-                formatCurrency(day.revenueMinorUnits / 100, currency, locale),
-              )}
-          </li>
-        ))}
-      </ol>
     </Card>
   );
 }
