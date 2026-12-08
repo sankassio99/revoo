@@ -25,6 +25,7 @@ import {
   type OnboardingStep,
 } from "@/features/workspaces/workspace-onboarding.schema";
 import type { WorkspaceSettingsInput } from "@/features/workspaces/workspace-settings.schema";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 const setupSteps = [
   "business",
@@ -355,13 +356,13 @@ export function WorkspaceOnboarding({
               <Button
                 aria-label={translate(locale, "Back")}
                 disabled={busy}
-                leftIcon={<span aria-hidden="true">←</span>}
+                leftIcon={<ArrowLeftIcon/>}
                 onClick={() => void reopenStep(previousStep)}
                 size="icon"
                 variant="outline"
               />
             )}
-            <p className="text-xs font-medium text-muted">{workspaceName}</p>
+            <p className="text-xl font-medium ">{workspaceName}</p>
           </div>
           {currentStep !== "done" && (
             <Button

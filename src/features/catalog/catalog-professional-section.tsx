@@ -97,38 +97,17 @@ export function CatalogProfessionalSection({
               className={"flex items-center gap-3 rounded-2xl bg-white p-4"}
               key={professional.id}
             >
-              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-                <UserIcon className="size-5" />
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                {professional.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
               </span>
-              {onboarding && (
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
-                  {professional.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
-                </span>
-              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-ink">{professional.name}</p>
-                {!onboarding && (
-                  <p className="mt-1 truncate text-xs text-muted">{names.join(", ") || translate(locale, "No services")}</p>
-                )}
+                <p className="mt-1 truncate text-xs text-muted">{names.join(", ") || translate(locale, "No services")}</p>
               </div>
-              {onboarding && (
-                <div className="flex w-full">
-                  {names.length
-                    ? names.map((name) => <Badge key={name} variant="secondary">{name}</Badge>)
-                    : <Badge variant="outline">{translate(locale, "No services")}</Badge>}
-                </div>
-              )}
-              {onboarding && (
-                <Badge variant={professional.status === "active" ? "secondary" : "outline"}>
-                  {translate(locale, professional.status)}
-                </Badge>
-              )}
-              {!onboarding && (
-                <Badge variant={professional.status === "active" ? "secondary" : "outline"}>
-                  {translate(locale, professional.status)}
-                </Badge>
-              )}
-              {owner && !onboarding && (
+              <Badge variant={professional.status === "active" ? "secondary" : "outline"}>
+                {translate(locale, professional.status)}
+              </Badge>
+              {owner && (
                 <div className="flex gap-2">
                   <button className="text-xs font-medium text-forest hover:underline" onClick={() => startEdit(professional)} type="button">{translate(locale, "Edit")}</button>
 
@@ -184,7 +163,7 @@ export function CatalogProfessionalSection({
             )}
             <FieldSet>
               <FieldLegend>{translate(locale, "Services they can perform")}</FieldLegend>
-              {activeServices.length && onboarding ? (
+              {activeServices.length ? (
                 <ToggleGroup
                   aria-label={translate(locale, "Services they can perform")}
                   className="flex flex-wrap gap-2"
@@ -194,7 +173,7 @@ export function CatalogProfessionalSection({
                 >
                   {activeServices.map((service) => (
                     <ToggleGroupItem
-                      className="rounded-full bg-white px-4 text-xs data-[state=on]:bg-ink data-[state=on]:text-white"
+                      className="rounded-full bg-white px-4 text-xs aria-pressed:bg-leaf hover:bg-leaf/10"
                       key={service.id}
                       type="button"
                       value={service.id}
@@ -204,20 +183,6 @@ export function CatalogProfessionalSection({
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
-              ) : activeServices.length ? (
-                activeServices.map((service) => (
-                  <label className="flex items-center gap-2 text-xs text-ink" key={service.id}>
-                    <input
-                      checked={serviceIds.includes(service.id)}
-                      className="accent-[#214b3d]"
-                      onChange={(event) => setServiceIds((selected) => event.target.checked
-                        ? [...selected, service.id]
-                        : selected.filter((id) => id !== service.id))}
-                      type="checkbox"
-                    />
-                    {service.name}
-                  </label>
-                ))
               ) : (
                 <p className="text-xs text-muted">{translate(locale, "Create an active service first.")}</p>
               )}

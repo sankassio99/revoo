@@ -173,7 +173,7 @@ export function CatalogServiceSection({
                 >
                   {["Haircut", "Beard trim", "Haircut and beard"].map((name) => (
                     <ToggleGroupItem
-                      className="rounded-full bg-white px-4 text-xs data-[state=on]:bg-ink data-[state=on]:text-white"
+                      className="rounded-full bg-white px-4 text-xs aria-pressed:bg-leaf hover:bg-leaf/10"
                       key={name}
                       type="button"
                       value={translate(locale, name)}
@@ -198,7 +198,7 @@ export function CatalogServiceSection({
               >
                 {durationOptions.map((minutes) => (
                   <ToggleGroupItem
-                    className="rounded-full bg-white px-4 text-xs data-[state=on]:bg-ink data-[state=on]:text-white"
+                    className="rounded-full bg-white px-4 text-xs aria-pressed:bg-leaf hover:bg-leaf/10"
                     key={minutes}
                     type="button"
                     value={String(minutes)}
