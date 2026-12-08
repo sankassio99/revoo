@@ -12,6 +12,7 @@
 - [x] 2.3 Add the owner-only professional filter and per-professional breakdown; ensure staff receive and see only their assigned professional's results.
 - [x] 2.4 Render summary cards, daily revenue chart with accessible values, top four services, and appropriate empty states.
 - [x] 2.5 Add or update localized report labels and use existing locale/currency formatting utilities.
+- [x] 2.6 Add Reports as a separate mobile bottom-navigation destination and reuse the Settings workspace header on the Reports page.
 
 ## 3. Verification
 

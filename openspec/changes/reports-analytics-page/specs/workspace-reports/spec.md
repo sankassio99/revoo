@@ -88,3 +88,14 @@ The report MUST remain usable on mobile and desktop, and all visible report labe
 #### Scenario: View report in a supported locale
 - **WHEN** the request uses a supported locale and workspace currency
 - **THEN** dates, labels, and monetary values use the existing localization and formatting utilities
+
+### Requirement: Reports mobile navigation and workspace header
+The mobile bottom navigation MUST expose Reports as a distinct destination and mark it active only while the Reports route is open. The Reports page MUST use the same workspace header as the Settings hub, including workspace name, studio subtitle, and notification state.
+
+#### Scenario: Open Reports from mobile bottom navigation
+- **WHEN** a user opens the workspace on a mobile viewport
+- **THEN** Reports is available as its own bottom navigation destination and is marked current on `/workspace/reports`
+
+#### Scenario: View the Reports workspace header
+- **WHEN** an owner or staff member opens Reports in a workspace
+- **THEN** the page shows the shared workspace header with the workspace name, studio subtitle, and applicable notifications

@@ -78,14 +78,33 @@ test("shows Settings as the third bottom navigation destination", async ({ page 
   await page.goto("/workspace");
 
   const bottomNav = page.getByRole("navigation", { name: "Principal" });
-  await expect(bottomNav.getByRole("link")).toHaveCount(3);
+  await expect(bottomNav.getByRole("link")).toHaveCount(4);
   await expect(bottomNav.getByRole("link", { name: "Settings" })).toHaveAttribute(
     "href",
     "/workspace/settings",
   );
+  await expect(bottomNav.getByRole("link", { name: "Reports" })).toHaveAttribute(
+    "href",
+    "/workspace/reports",
+  );
   await expect(bottomNav.getByRole("link", { name: "Customers" })).toHaveCount(0);
   await expect(bottomNav.getByRole("link", { name: "Follow-up" })).toHaveCount(0);
-  await expect(bottomNav.getByRole("link", { name: "Reports" })).toHaveCount(0);
+});
+
+test("marks Reports active in the mobile bottom navigation and uses the workspace header", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace/reports");
+
+  const bottomNav = page.getByRole("navigation", { name: "Principal" });
+  await expect(
+    bottomNav.getByRole("link", { name: "Reports", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    bottomNav.getByRole("link", { name: "Settings", exact: true }),
+  ).not.toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Your studio", { exact: true })).toBeVisible();
 });
 
 test("opens Settings destinations from the expandable group", async ({ page }) => {

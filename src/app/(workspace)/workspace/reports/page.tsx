@@ -2,10 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/ui/card";
+import { AppHeader } from "@/components/ui/app-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionTitle } from "@/components/ui/section-title";
 import { StatCard } from "@/components/ui/stat-card";
 import { ProfessionalAssignmentNotice } from "@/features/workspaces/professional-assignment-notice";
+import { getFollowUpCustomers } from "@/features/dashboard/dashboard.service";
 import {
   getWorkspaceReport,
   type WorkspaceReport,
@@ -17,6 +19,7 @@ import { formatCurrency, formatNumber } from "@/lib/i18n/format";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/messages";
 import { getLocalYearMonth } from "@/lib/domain/time";
+import type { Locale } from "@/lib/i18n/locale";
 
 type PageProps = {
   searchParams: Promise<{
@@ -46,6 +49,33 @@ function formattedDay(date: string, locale: string) {
     day: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00.000Z`));
+}
+
+function ReportsShell({
+  workspaceName,
+  notifications,
+  locale,
+  children,
+}: {
+  workspaceName: string;
+  notifications: boolean;
+  locale: Locale;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="-mx-4 -mt-7 -mb-10 min-h-dvh p-1.5 sm:-mx-7 sm:-mt-9 lg:-mx-10">
+      <section className="page-reveal mx-auto flex min-h-[calc(100dvh-12px)] w-full flex-col rounded-[32px] bg-canvas px-3 pb-28 pt-5 text-ink">
+        <AppHeader
+          notifications={notifications}
+          subtitle={translate(locale, "Your studio")}
+          title={workspaceName}
+        />
+        <div className="mx-auto mt-6 flex w-full max-w-4xl flex-col gap-5">
+          {children}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function ReportChart({
@@ -153,17 +183,25 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     );
   }
 
+  const notifications =
+    workspace.role === "owner" &&
+    (await getFollowUpCustomers(user, workspace.tenantId)).customers.length > 0;
+
   if (
     workspace.role === "staff" &&
     !(await getActiveWorkspaceProfessional(user, workspace.tenantId))
   ) {
     return (
-      <section className="page-reveal">
+      <ReportsShell
+        locale={locale}
+        notifications={notifications}
+        workspaceName={workspace.name}
+      >
         <PageHeader title={translate(locale, "Reports")} />
-        <div className="mt-6">
+        <div>
           <ProfessionalAssignmentNotice locale={locale} />
         </div>
-      </section>
+      </ReportsShell>
     );
   }
 
@@ -207,11 +245,12 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const t = (text: string) => translate(locale, text);
 
   return (
-    <div className="page-reveal mx-auto flex max-w-4xl flex-col gap-5 pb-10">
-      <PageHeader
-        subtitle={workspace.name}
-        title={t("Reports")}
-      />
+    <ReportsShell
+      locale={locale}
+      notifications={notifications}
+      workspaceName={workspace.name}
+    >
+      <PageHeader title={t("Reports")} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={t("Month navigation")} className="flex items-center gap-3">
@@ -418,6 +457,6 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           )}
         </Card>
       ) : null}
-    </div>
+    </ReportsShell>
   );
 }

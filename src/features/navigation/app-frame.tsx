@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { ChartLineUp, Plus, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { WorkspaceSwitcher } from "@/features/workspaces/workspace-switcher";
 import { CreateWorkspaceButton } from "@/features/workspaces/create-workspace-button";
 import { SidebarNav } from "@/features/navigation/sidebar-nav";
@@ -133,6 +133,7 @@ export async function AppFrame({
             { key: "home", label: translate(locale, "Overview"), icon: <IconHome aria-hidden="true" stroke={1.5} />, href: "/workspace" },
             { key: "calendar", label: translate(locale, "Appointments"), icon: <IconCalendar aria-hidden="true" stroke={1.5} />, href: "/workspace/appointments" },
             { key: "settings", label: translate(locale, "Settings"), icon: <IconSettings aria-hidden="true" stroke={1.5} />, href: "/workspace/settings" },
+            { key: "reports", label: translate(locale, "Reports"), icon: <ChartLineUp aria-hidden="true" size={22} />, href: "/workspace/reports" },
           ]}
         />
       </SidebarInset>

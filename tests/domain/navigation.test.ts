@@ -1,12 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { getNavigationItems } from "@/features/navigation/navigation-items";
-import { resolveNavigation } from "@/features/navigation/navigation-match";
+import {
+  resolveNavigation,
+  resolveWorkspaceBottomNavigation,
+} from "@/features/navigation/navigation-match";
+
+const bottomNavigationItems = [
+  { key: "home", href: "/workspace" },
+  { key: "calendar", href: "/workspace/appointments" },
+  { key: "settings", href: "/workspace/settings" },
+  { key: "reports", href: "/workspace/reports" },
+];
 
 describe("resolveNavigation", () => {
   it("matches Overview only at the workspace root", () => {
     expect(resolveNavigation("/workspace")).toEqual({
       activeHref: "/workspace",
       activeGroup: null,
+    });
+
+    describe("resolveWorkspaceBottomNavigation", () => {
+      it.each([
+        ["/workspace", "home"],
+        ["/workspace/appointments", "calendar"],
+        ["/workspace/settings/team", "settings"],
+        ["/workspace/reports", "reports"],
+        ["/workspace/unknown", ""],
+      ])("selects %s as the active mobile destination", (pathname, activeKey) => {
+        expect(
+          resolveWorkspaceBottomNavigation(pathname, bottomNavigationItems),
+        ).toBe(activeKey);
+      });
     });
     expect(resolveNavigation("/workspace/unknown")).toEqual({
       activeHref: null,

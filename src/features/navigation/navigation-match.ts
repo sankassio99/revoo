@@ -37,3 +37,20 @@ export function resolveNavigation(pathname: string): NavigationMatch {
 
   return { activeHref: null, activeGroup: null };
 }
+
+export function resolveWorkspaceBottomNavigation(
+  pathname: string,
+  items: ReadonlyArray<{ key: string; href: string }>,
+) {
+  const currentPath = normalizePath(pathname);
+  const activeItems = items.filter(({ key, href }) =>
+    key === "reports"
+      ? currentPath === href
+      : key === "settings"
+        ? currentPath.startsWith("/workspace/settings")
+        : href === "/workspace"
+          ? currentPath === href
+          : currentPath.startsWith(href),
+  );
+  return activeItems.sort((first, second) => second.href.length - first.href.length)[0]?.key ?? "";
+}
