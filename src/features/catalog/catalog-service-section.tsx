@@ -325,8 +325,8 @@ export function CatalogServiceSection({
                     : editing
                       ? "Save service"
                       : activeServices.length > 0
-                        ? "Add another service"
-                        : "Add a service")}
+                        ? "Add"
+                        : "Add")}
                 </Button>
               </DialogFooter>
             </form>

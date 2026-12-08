@@ -277,8 +277,8 @@ export function CatalogProfessionalSection({
                     : editing
                       ? "Save professional"
                       : onboarding && professionals.some((professional) => professional.status === "active")
-                        ? "Add another professional"
-                        : "Add a professional")}
+                        ? "Add"
+                        : "Add")}
                 </Button>
               </DialogFooter>
             </form>
