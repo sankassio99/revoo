@@ -104,7 +104,7 @@ export function CustomerForm({
 
   return (
     <form onSubmit={submit}>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup className="grid gap-4 sm:grid-cols-2 rounded-sm bg-[#f0eee7] p-4">
         <Field>
           <FieldLabel htmlFor="customer-name">{translate(locale, "Customer name")}</FieldLabel>
           <input

@@ -586,7 +586,7 @@ export function WorkspaceOnboarding({
                   {customers.length ? (
                     <ul className="grid gap-3">
                       {customers.map((customer) => (
-                        <li className="flex items-center gap-3 p-4" key={customer.id}>
+                        <li className="flex items-center gap-3 rounded-2xl bg-white p-4" key={customer.id}>
                           <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
                             {customer.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
                           </span>
@@ -638,8 +638,6 @@ export function WorkspaceOnboarding({
             )}
         </div>
       </section>
-
-      {message && <p aria-live="polite" className="mt-4 text-xs text-forest">{message}</p>}
 
       {currentStep !== "done" && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:left-1/2 sm:right-auto sm:w-full sm:max-w-[920px] sm:-translate-x-1/2 sm:rounded-t-2xl">

@@ -95,7 +95,7 @@ export function WorkspaceInvitationForm({
   }
 
   return (
-    <section aria-labelledby="invite-heading">
+    <section aria-labelledby="invite-heading" className="rounded-sm bg-[#f0eee7] p-4">
       <h2 className="text-sm font-medium text-ink" id="invite-heading">{translate(locale, "Invite a staff member")}</h2>
       <p className="mt-1 text-xs leading-5 text-muted">{translate(locale, "The invitation expires after seven days and can only be accepted by the matching verified email account.")}</p>
       <form className="mt-5" onSubmit={create}>
