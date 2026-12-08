@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getLocalDayBounds, localDateTimeToUtc } from "@/lib/domain/time";
+import {
+  getLocalDayBounds,
+  getLocalMonthBounds,
+  localDateTimeToUtc,
+} from "@/lib/domain/time";
 
 describe("getLocalDayBounds", () => {
   it("uses local calendar boundaries across the spring daylight-saving shift", () => {
@@ -11,6 +15,22 @@ describe("getLocalDayBounds", () => {
     expect(start.toISOString()).toBe("2025-03-29T23:00:00.000Z");
     expect(end.toISOString()).toBe("2025-03-30T22:00:00.000Z");
     expect(end.getTime() - start.getTime()).toBe(23 * 60 * 60 * 1000);
+  });
+
+  describe("getLocalMonthBounds", () => {
+    it("uses workspace-local month boundaries across daylight-saving changes", () => {
+      const { start, end } = getLocalMonthBounds(2025, 3, "Europe/Lisbon");
+
+      expect(start.toISOString()).toBe("2025-03-01T00:00:00.000Z");
+      expect(end.toISOString()).toBe("2025-03-31T23:00:00.000Z");
+    });
+
+    it("rejects invalid calendar months and time zones", () => {
+      expect(() => getLocalMonthBounds(2025, 13, "UTC")).toThrow(
+        "Choose a valid calendar month.",
+      );
+      expect(() => getLocalMonthBounds(2025, 1, "Mars/Crater")).toThrow();
+    });
   });
 
   it("rejects invalid time-zone identifiers", () => {

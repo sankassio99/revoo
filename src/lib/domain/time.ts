@@ -133,6 +133,40 @@ export function getLocalDayBounds(now: Date, timeZone: string) {
   };
 }
 
+export function getLocalYearMonth(date: Date, timeZone: string) {
+  const parts = getZonedParts(date, timeZone);
+  return `${parts.year}-${parts.month}`;
+}
+
+export function getLocalDateKey(date: Date, timeZone: string) {
+  const parts = getZonedParts(date, timeZone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function getLocalMonthBounds(year: number, month: number, timeZone: string) {
+  if (
+    !Number.isInteger(year) ||
+    year < 1000 ||
+    year > 9999 ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  ) {
+    throw new Error("Choose a valid calendar month.");
+  }
+
+  const nextMonth = new Date(Date.UTC(year, month, 1));
+  return {
+    start: zonedMidnightUtc(year, month, 1, timeZone),
+    end: zonedMidnightUtc(
+      nextMonth.getUTCFullYear(),
+      nextMonth.getUTCMonth() + 1,
+      1,
+      timeZone,
+    ),
+  };
+}
+
 export function formatLocalTime(date: Date, timeZone: string, locale: Locale = "en") {
   return new Intl.DateTimeFormat(locale, {
     timeZone,
