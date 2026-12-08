@@ -11,6 +11,8 @@ import { translate } from "@/lib/i18n/messages";
 import { formatCurrency, formatNumber } from "@/lib/i18n/format";
 import { useCatalogMutation } from "@/features/catalog/use-catalog-mutation";
 import type { ServiceItem } from "@/features/catalog/catalog.types";
+import { ShootingStar } from "@phosphor-icons/react/dist/ssr";
+
 
 export function CatalogServiceSection({
   tenantId,
@@ -82,6 +84,10 @@ export function CatalogServiceSection({
   return (
     <section aria-labelledby="services-heading">
       <div className="flex items-end justify-between gap-3 pb-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">{translate(locale, "What you offer")}</p>
+          <h2 className="mt-2 text-xl font-medium tracking-[-0.05em] text-ink" id="services-heading">{translate(locale, "Services")}</h2>
+        </div>
         <span className="text-xs text-muted">
           {formatNumber(activeServices.length, locale)} {translate(locale, "active")}
         </span>
@@ -95,7 +101,7 @@ export function CatalogServiceSection({
               key={service.id}
             >
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-                ✂
+                <ShootingStar className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-ink">{service.name}</p>
@@ -219,7 +225,7 @@ export function CatalogServiceSection({
             </Field>
           </FieldGroup>
           <div className="mt-4 flex items-center gap-3">
-            <Button className="w-full" disabled={busy} leftIcon={<span aria-hidden="true">+</span>} type="submit" variant="accent">
+            <Button disabled={busy} leftIcon={<span aria-hidden="true">+</span>} type="submit" variant="accent">
               {translate(locale, busy
                 ? "Saving…"
                 : editing

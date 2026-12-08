@@ -71,6 +71,13 @@ export function CatalogProfessionalSection({
   return (
     <section aria-labelledby="professionals-heading">
       <div className="flex items-end justify-between gap-3 pb-4">
+        {!onboarding && (
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">{translate(locale, "The people who make it happen")}</p>
+            <h2 className="mt-2 text-xl font-medium tracking-[-0.05em] text-ink" id="professionals-heading">{translate(locale, "Professionals")}</h2>
+          </div>
+          )
+        }
         <span className="text-xs text-muted">
           {formatNumber(onboarding
             ? professionals.filter((professional) => professional.status === "active").length
@@ -234,7 +241,7 @@ export function CatalogProfessionalSection({
                     ? "Add another professional"
                     : "Add a professional")}
             </Button>
-            {editing && <button className="text-xs text-muted hover:text-ink" onClick={() => { setEditing(null); setProfessionalName(""); setServiceIds([]); }} type="button">{translate(locale, "Cancel")}</button>}
+            {editing && <button className="text-xs text-muted hover:text-ink" onClick={() => { setEditing(null); setProfessionalName(""); setServiceIds([]); }} type="button">{translate(locale, "Cancel")} asdasdas</button>}
           </div>
         </form>
       )}
