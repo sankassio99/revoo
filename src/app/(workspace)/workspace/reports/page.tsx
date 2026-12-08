@@ -71,11 +71,11 @@ function ReportsShell({
   return (
     <div className="-mx-4 -mt-7 -mb-10 min-h-dvh p-1.5 sm:-mx-7 sm:-mt-9 lg:-mx-10">
       <section className="page-reveal mx-auto flex min-h-[calc(100dvh-12px)] w-full flex-col rounded-[32px] bg-canvas px-3 pb-28 pt-5 text-ink">
-        <AppHeader
+        {/* <AppHeader
           notifications={notifications}
           subtitle={translate(locale, "Your studio")}
           title={workspaceName}
-        />
+        /> */}
         <div className="mx-auto mt-6 flex w-full max-w-4xl flex-col gap-5">
           {children}
         </div>
