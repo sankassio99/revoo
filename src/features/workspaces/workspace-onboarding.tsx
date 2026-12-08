@@ -497,7 +497,7 @@ export function WorkspaceOnboarding({
                           (professional) => professional.id === invitation.professionalId,
                         )?.name;
                         return (
-                          <li className="grid gap-3 rounded-sm p-4" key={invitation.id}>
+                          <li className="grid gap-3 rounded-sm p-4 bg-accent-soft" key={invitation.id}>
                             <div className="flex items-start gap-3">
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
@@ -560,7 +560,7 @@ export function WorkspaceOnboarding({
                       })}
                     </ul>
                   ) : (
-                    <p className="rounded-2xl bg-white px-4 py-6 text-xs text-muted">
+                    <p className="rounded-2xl py-6 text-xs text-muted">
                       {translate(locale, "No invitations have been created for this workspace.")}
                     </p>
                   )}
