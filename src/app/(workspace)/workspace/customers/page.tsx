@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MagnifyingGlass, UserPlus, UsersThree } from "@phosphor-icons/react/dist/ssr";
-import { CustomerForm } from "@/features/customers/customer-form";
+import { MagnifyingGlass, UsersThree } from "@phosphor-icons/react/dist/ssr";
+import { CustomerCreateDialog } from "@/features/customers/customer-create-dialog";
 import { listCustomers } from "@/features/customers/customer.service";
 import { getCurrentWorkspace } from "@/lib/auth/current-workspace";
 import { getSessionUser } from "@/lib/auth/session";
@@ -50,19 +50,6 @@ export default async function CustomersPage({ searchParams }: PageProps) {
 
       {workspace ? (
         <>
-          <section aria-labelledby="add-customer-heading" className="border-b border-line py-7">
-            <div className="mb-5 flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-full bg-[#e5ebe5] text-forest">
-                <UserPlus size={17} />
-              </span>
-              <div>
-                <h2 className="text-sm font-medium text-ink" id="add-customer-heading">{translate(locale, "Add someone new")}</h2>
-                <p className="mt-1 text-xs text-muted">{translate(locale, "Possible duplicates are flagged, never merged automatically.")}</p>
-              </div>
-            </div>
-            <CustomerForm tenantId={workspace.tenantId} />
-          </section>
-
           <section aria-labelledby="customer-list-heading" className="pt-7">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -71,15 +58,18 @@ export default async function CustomersPage({ searchParams }: PageProps) {
                   {translate(locale, query ? "Search results" : "All customers")}
                 </h2>
               </div>
-              <span className="text-xs text-muted">{formatNumber(customers.length, locale)}{customers.length === 100 ? "+" : ""} {translate(locale, "people")}</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted">{formatNumber(customers.length, locale)}{customers.length === 100 ? "+" : ""} {translate(locale, "people")}</span>
+                <CustomerCreateDialog tenantId={workspace.tenantId} />
+              </div>
             </div>
 
             {customers.length > 0 ? (
-              <ul className="mt-5 divide-y divide-line border-y border-line">
+              <ul className="mt-5 grid gap-3">
                 {customers.map((customer) => (
-                  <li className="flex items-center gap-4 py-4" key={customer.id}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e9e2d7] text-xs font-semibold text-forest">
-                      {customer.name.slice(0, 1).toUpperCase()}
+                  <li className="flex items-center gap-3 rounded-2xl bg-white p-4" key={customer.id}>
+                    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                      {customer.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <Link className="block truncate text-sm font-medium text-ink hover:text-forest" href={`/workspace/customers/${customer.id}`}>

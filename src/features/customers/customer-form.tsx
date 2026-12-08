@@ -158,7 +158,7 @@ export function CustomerForm({
           defaultValue={initial?.notes}
         />
         </Field>}
-        {mode === "full" && <FieldSet className="rounded-xl bg-[#f0eee7] p-4 sm:col-span-2">
+        {mode === "full" && <FieldSet className="rounded-xl sm:col-span-2">
         <FieldLegend className="text-ink">{translate(locale, "Communication preferences")}</FieldLegend>
         {[
           { key: "whatsappService", label: "WhatsApp for appointment/service messages" },
