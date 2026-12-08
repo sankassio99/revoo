@@ -459,6 +459,7 @@ export function WorkspaceOnboarding({
                   await refreshCatalog();
                 }}
                 owner
+                onboarding
                 services={catalog.services}
                 tenantId={tenantId}
               />

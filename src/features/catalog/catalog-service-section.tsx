@@ -19,6 +19,7 @@ export function CatalogServiceSection({
   currency,
   services,
   owner,
+  onboarding = false,
   onBusyChange,
   onSaved,
 }: {
@@ -26,6 +27,7 @@ export function CatalogServiceSection({
   currency: string;
   services: ServiceItem[];
   owner: boolean;
+  onboarding?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onSaved?: (serviceName: string) => void;
 }) {
@@ -110,14 +112,17 @@ export function CatalogServiceSection({
                   {formatCurrency(service.priceMinorUnits / 100, currency, locale)}
                 </p>
               </div>
+              {!onboarding && (
               <Badge variant={service.status === "active" ? "secondary" : "outline"}>
                 {translate(locale, service.status)}
               </Badge>
+              )}
               {owner && (
                 <div className="flex shrink-0 items-center gap-1">
                   <Button onClick={() => startEdit(service)} size="sm" type="button" variant="ghost">
                     {translate(locale, "Edit")}
                   </Button>
+                  {!onboarding && (
                   <Button
                     aria-label={`${translate(locale, service.status === "active" ? "Deactivate" : "Activate")} ${service.name}`}
                     disabled={busy}
@@ -134,13 +139,14 @@ export function CatalogServiceSection({
                   >
                     <span aria-hidden="true">{service.status === "active" ? "×" : "+"}</span>
                   </Button>
+                  )}
                 </div>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl bg-white px-4 py-6 text-xs text-muted">{translate(locale, "Services you create will appear here.")}</p>
+        <p className="rounded-2xl py-6 text-xs text-muted">{translate(locale, "Services you create will appear here.")}</p>
       )}
 
       {owner && (
