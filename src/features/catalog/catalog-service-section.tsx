@@ -36,7 +36,7 @@ export function CatalogServiceSection({
   const [price, setPrice] = useState("");
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const activeServices = services.filter((service) => service.status === "active");
-  const durationOptions = [15, 30, 45, 60, 90];
+  const durationOptions = [15, 30, 45, 60, 75, 90];
   const currentDuration = Number(duration);
   if (
     editing &&
@@ -171,7 +171,7 @@ export function CatalogServiceSection({
                   }}
                   value={serviceName ? [serviceName] : []}
                 >
-                  {["Haircut", "Beard trim", "Haircut and beard"].map((name) => (
+                  {["Haircut", "Beard trim", "Haircut and beard", "Manicure", "Pedicure"].map((name) => (
                     <ToggleGroupItem
                       className="rounded-full bg-white px-4 text-xs aria-pressed:bg-leaf hover:bg-leaf/10"
                       key={name}
