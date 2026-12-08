@@ -3,6 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -19,7 +25,7 @@ import { formatCurrency, formatNumber } from "@/lib/i18n/format";
 import { useCatalogMutation } from "@/features/catalog/use-catalog-mutation";
 import type { ServiceItem } from "@/features/catalog/catalog.types";
 import { ShootingStar } from "@phosphor-icons/react/dist/ssr";
-
+import { MoreHorizontalIcon } from "lucide-react";
 
 export function CatalogServiceSection({
   tenantId,
@@ -107,6 +113,16 @@ export function CatalogServiceSection({
     setFormVisible(true);
   }
 
+  function toggleServiceStatus(service: ServiceItem) {
+    void save("PATCH", {
+      kind: "service",
+      id: service.id,
+      value: { status: service.status === "active" ? "inactive" : "active" },
+    }).then((saved) => {
+      if (saved) onSaved?.(service.name);
+    });
+  }
+
   return (
     <Dialog
       open={formVisible}
@@ -156,29 +172,55 @@ export function CatalogServiceSection({
                   </Badge>
                 )}
                 {owner && (
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button onClick={() => startEdit(service)} size="sm" type="button" variant="ghost">
-                      {translate(locale, "Edit")}
-                    </Button>
-                    {!onboarding && (
-                      <Button
-                        aria-label={`${translate(locale, service.status === "active" ? "Deactivate" : "Activate")} ${service.name}`}
-                        disabled={busy}
-                        onClick={() => void save("PATCH", {
-                          kind: "service",
-                          id: service.id,
-                          value: { status: service.status === "active" ? "inactive" : "active" },
-                        }).then((saved) => {
-                          if (saved) onSaved?.(service.name);
-                        })}
-                        size="icon-sm"
-                        type="button"
-                        variant="ghost"
-                      >
-                        <span aria-hidden="true">{service.status === "active" ? "×" : "+"}</span>
+                  <>
+                    <div className="hidden shrink-0 items-center gap-1 sm:flex">
+                      <Button onClick={() => startEdit(service)} size="sm" type="button" variant="ghost">
+                        {translate(locale, "Edit")}
                       </Button>
-                    )}
-                  </div>
+                      {!onboarding && (
+                        <Button
+                          aria-label={`${translate(locale, service.status === "active" ? "Deactivate" : "Activate")} ${service.name}`}
+                          disabled={busy}
+                          onClick={() => toggleServiceStatus(service)}
+                          size="icon-sm"
+                          type="button"
+                          variant="ghost"
+                        >
+                          <span aria-hidden="true">{service.status === "active" ? "×" : "+"}</span>
+                        </Button>
+                      )}
+                    </div>
+                    <div className="sm:hidden">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              aria-label={`${translate(locale, "More actions")} ${service.name}`}
+                              disabled={busy}
+                              size="icon-sm"
+                              type="button"
+                              variant="ghost"
+                            />
+                          }
+                        >
+                          <MoreHorizontalIcon aria-hidden="true" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => startEdit(service)}>
+                            {translate(locale, "Edit")}
+                          </DropdownMenuItem>
+                          {!onboarding && (
+                            <DropdownMenuItem
+                              disabled={busy}
+                              onClick={() => toggleServiceStatus(service)}
+                            >
+                              {translate(locale, service.status === "active" ? "Deactivate" : "Activate")}
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </>
                 )}
               </li>
             ))}
@@ -291,7 +333,6 @@ export function CatalogServiceSection({
             {error && <p aria-live="assertive" className="mt-3 text-xs text-red-700">{error}</p>}
           </DialogContent>
         )}
-        {message && <p aria-live="polite" className="mt-3 text-xs text-forest">{message}</p>}
       </section>
     </Dialog>
   );

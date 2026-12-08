@@ -4,6 +4,12 @@ import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Field,
   FieldGroup,
   FieldLabel,
@@ -24,7 +30,7 @@ import { translate } from "@/lib/i18n/messages";
 import { formatNumber } from "@/lib/i18n/format";
 import { useCatalogMutation } from "@/features/catalog/use-catalog-mutation";
 import type { ProfessionalItem, ServiceItem } from "@/features/catalog/catalog.types";
-import { UserIcon } from "lucide-react";
+import { MoreHorizontalIcon, UserIcon } from "lucide-react";
 
 export function CatalogProfessionalSection({
   tenantId,
@@ -90,6 +96,16 @@ export function CatalogProfessionalSection({
     setFormVisible(true);
   }
 
+  function toggleProfessionalStatus(professional: ProfessionalItem) {
+    void save("PATCH", {
+      kind: "professional",
+      id: professional.id,
+      value: { status: professional.status === "active" ? "inactive" : "active" },
+    }).then((saved) => {
+      if (saved) onSaved?.(professional.name);
+    });
+  }
+
   const activeServices = services.filter((service) => service.status === "active");
 
   return (
@@ -104,7 +120,6 @@ export function CatalogProfessionalSection({
         <div className="flex items-end justify-between gap-3 pb-4">
           {!onboarding && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">{translate(locale, "The people who make it happen")}</p>
               <h2 className="mt-2 text-xl font-medium tracking-[-0.05em] text-ink" id="professionals-heading">{translate(locale, "Professionals")}</h2>
             </div>
           )}
@@ -143,26 +158,52 @@ export function CatalogProfessionalSection({
                 <Badge variant={professional.status === "active" ? "secondary" : "outline"}>
                   {translate(locale, professional.status)}
                 </Badge>
-                {owner && (
-                  <Button onClick={() => startEdit(professional)} size="sm" type="button" variant="ghost">
-                    {translate(locale, "Edit")}
+                <div className="hidden shrink-0 items-center gap-1 sm:flex">
+                  {owner && (
+                    <Button onClick={() => startEdit(professional)} size="sm" type="button" variant="ghost">
+                      {translate(locale, "Edit")}
+                    </Button>
+                  )}
+                  <Button
+                    aria-label={`${translate(locale, professional.status === "active" ? "Deactivate" : "Activate")} ${professional.name}`}
+                    disabled={busy}
+                    onClick={() => toggleProfessionalStatus(professional)}
+                    size="icon-sm"
+                    variant="ghost"
+                  >
+                    <span aria-hidden="true">{professional.status === "active" ? "×" : "+"}</span>
                   </Button>
-                )}
-                <Button
-                  aria-label={`${translate(locale, professional.status === "active" ? "Deactivate" : "Activate")} ${professional.name}`}
-                  disabled={busy}
-                  onClick={() => void save("PATCH", {
-                    kind: "professional",
-                    id: professional.id,
-                    value: { status: professional.status === "active" ? "inactive" : "active" },
-                  }).then((saved) => {
-                    if (saved) onSaved?.(professional.name);
-                  })}
-                  size="icon-sm"
-                  variant="ghost"
-                >
-                  <span aria-hidden="true">{professional.status === "active" ? "×" : "+"}</span>
-                </Button>
+                </div>
+                <div className="sm:hidden">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          aria-label={`${translate(locale, "More actions")} ${professional.name}`}
+                          disabled={busy}
+                          size="icon-sm"
+                          type="button"
+                          variant="ghost"
+                        />
+                      }
+                    >
+                      <MoreHorizontalIcon aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {owner && (
+                        <DropdownMenuItem onClick={() => startEdit(professional)}>
+                          {translate(locale, "Edit")}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem
+                        disabled={busy}
+                        onClick={() => toggleProfessionalStatus(professional)}
+                      >
+                        {translate(locale, professional.status === "active" ? "Deactivate" : "Activate")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </li>
             );
           })}
