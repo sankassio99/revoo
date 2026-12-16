@@ -123,7 +123,7 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
           {translate(locale, "Email address")}
           <input
             autoComplete="email"
-            className="w-full border-0 bg-transparent p-0 text-[16px] font-normal text-ink outline-none placeholder:text-[#b1b1ad] focus:ring-0 sm:text-lg"
+            className="w-full border-0 bg-transparent p-0 text-ink outline-none placeholder:text-[#b1b1ad] focus:ring-0"
             id="email"
             name="email"
             onChange={(event) => setEmail(event.target.value)}
@@ -138,7 +138,7 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
           <span className="relative block">
             <input
               autoComplete={isRegistering ? "new-password" : "current-password"}
-              className="w-full border-0 bg-transparent p-0 pr-12 text-[16px] font-normal text-ink outline-none placeholder:text-[#b1b1ad] focus:ring-0 sm:text-lg"
+              className="w-full border-0 bg-transparent p-0 pr-12 text-ink outline-none placeholder:text-[#b1b1ad] focus:ring-0"
               id="password"
               minLength={8}
               name="password"

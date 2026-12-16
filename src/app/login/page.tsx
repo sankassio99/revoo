@@ -26,16 +26,9 @@ export default async function LoginPage({
       : "/workspace";
 
   return (
-    <main className="login-page min-h-[100dvh] bg-[#191919] px-3 py-3 sm:px-6 sm:py-6 lg:px-10 lg:py-10">
+    <main className="login-page min-h-[100dvh] px-3 py-3 sm:px-6 sm:py-6 lg:px-10 lg:py-10">
       <div className="mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[1500px] flex-col rounded-[32px] bg-[#f2f2f0] p-4 sm:min-h-[calc(100dvh-3rem)] sm:rounded-[42px] sm:p-6 lg:p-6">
         <header className="mb-5 flex items-center justify-between px-1 sm:mb-7 sm:px-2">
-          <Link
-            aria-label={translate(locale, "Back to home")}
-            className="grid size-12 place-items-center rounded-full bg-white text-ink transition-transform hover:-translate-x-0.5 sm:size-16"
-            href="/"
-          >
-            <ArrowLeft aria-hidden="true" size={25} weight="bold" />
-          </Link>
           <LanguageSelector className="login-language" variant="compact" />
         </header>
 
