@@ -102,28 +102,28 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
   }
 
   return (
-    <div className="page-reveal">
-      <div className="mb-8 inline-flex size-11 items-center justify-center rounded-full bg-forest-soft text-forest">
-        <LockKey size={19} weight="regular" />
+    <div className="page-reveal w-full">
+      <div className="mb-5 inline-flex size-14 items-center justify-center rounded-full bg-[#e8e3ff] text-[#4a34c4] sm:mb-8 sm:size-16">
+        <LockKey size={25} weight="bold" />
       </div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-        {translate(locale, "Your Revoo account")}
+      <p className="text-sm font-semibold uppercase tracking-[0.08em] text-[#6b4ef0] sm:text-[17px]">
+        {translate(locale, "Your workspace awaits")}
       </p>
-      <h2 className="mt-3 text-3xl font-medium tracking-[-0.065em] text-ink sm:text-[2.6rem]">
+      <h2 className="mt-3 text-[clamp(2.4rem,5vw,3.8rem)] font-medium leading-[1.05] tracking-[-0.06em] text-ink">
         {translate(locale, isRegistering ? "Create your account." : "Good to see you.")}
       </h2>
-      <p className="mt-3 text-sm leading-6 text-muted">
+      <p className="mt-3 text-base leading-7 text-muted sm:text-lg">
         {isRegistering
           ? translate(locale, "Create an account to get started with Revoo.")
           : translate(locale, "Sign in to get back to the people and plans in your day.")}
       </p>
 
-      <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-        <label className="flex flex-col gap-2 text-xs font-medium text-ink" htmlFor="email">
+      <form className="mt-7 space-y-3.5 sm:mt-10 sm:space-y-4" onSubmit={handleSubmit}>
+        <label className="flex min-h-[78px] flex-col justify-center gap-0.5 rounded-[24px] bg-white px-5 text-sm font-medium text-muted sm:min-h-[90px] sm:px-8 sm:text-base" htmlFor="email">
           {translate(locale, "Email address")}
           <input
             autoComplete="email"
-            className="min-h-12 rounded-xl border border-line bg-white px-4 text-base outline-none transition focus:border-forest/50 focus:ring-4 focus:ring-forest/5"
+            className="w-full border-0 bg-transparent p-0 text-[16px] font-normal text-ink outline-none placeholder:text-[#b1b1ad] focus:ring-0 sm:text-lg"
             id="email"
             name="email"
             onChange={(event) => setEmail(event.target.value)}
@@ -133,12 +133,12 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
             value={email}
           />
         </label>
-        <label className="flex flex-col gap-2 text-xs font-medium text-ink" htmlFor="password">
+        <label className="flex min-h-[78px] flex-col justify-center gap-0.5 rounded-[24px] bg-white px-5 text-sm font-medium text-muted sm:min-h-[90px] sm:px-8 sm:text-base" htmlFor="password">
           {translate(locale, "Password")}
           <span className="relative block">
             <input
               autoComplete={isRegistering ? "new-password" : "current-password"}
-              className="min-h-12 w-full rounded-xl border border-line bg-white px-4 pr-12 text-base outline-none transition focus:border-forest/50 focus:ring-4 focus:ring-forest/5"
+              className="w-full border-0 bg-transparent p-0 pr-12 text-[16px] font-normal text-ink outline-none placeholder:text-[#b1b1ad] focus:ring-0 sm:text-lg"
               id="password"
               minLength={8}
               name="password"
@@ -150,7 +150,7 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
             />
             <button
               aria-label={translate(locale, showPassword ? "Hide password" : "Show password")}
-              className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted transition-colors hover:text-forest"
+              className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted transition-colors hover:text-ink"
               onClick={() => setShowPassword((visible) => !visible)}
               type="button"
             >
@@ -176,7 +176,7 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
         )}
 
         <button
-          className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-px hover:bg-[#20483b] active:scale-[0.98] disabled:cursor-wait disabled:opacity-65"
+          className="group inline-flex min-h-[68px] w-full items-center justify-center gap-3 rounded-full bg-[#1e1e1e] px-5 text-lg font-medium text-white transition-all duration-300 hover:-translate-y-px hover:bg-black active:scale-[0.99] disabled:cursor-wait disabled:opacity-65 sm:min-h-[82px] sm:text-xl"
           disabled={isSubmitting}
           type="submit"
         >
@@ -187,14 +187,14 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-3">
+      <div className="my-5 flex items-center gap-4 sm:my-7">
         <span className="h-px flex-1 bg-line" />
-        <span className="text-[10px] uppercase tracking-[0.15em] text-muted">{translate(locale, "or")}</span>
+        <span className="text-sm uppercase tracking-[0.1em] text-muted">{translate(locale, "or")}</span>
         <span className="h-px flex-1 bg-line" />
       </div>
 
       <button
-        className="min-h-11 w-full rounded-full border border-line bg-white/50 px-4 text-sm text-forest transition-colors hover:bg-white active:scale-[0.98]"
+        className="min-h-[62px] w-full rounded-full bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-white/80 active:scale-[0.99] sm:min-h-[76px] sm:text-lg"
         onClick={() => {
           setError("");
           setIsRegistering((registering) => !registering);
@@ -205,8 +205,8 @@ export function AuthForm({ redirectTo = "/workspace" }: { redirectTo?: string })
       </button>
 
       {!isRegistering && (
-        <div className="mt-5 text-center">
-          <Link className="text-xs text-muted underline decoration-line underline-offset-4 transition-colors hover:text-forest" href="/recover">
+        <div className="mt-6 text-center sm:mt-8">
+          <Link className="text-base text-[#4a34c4] underline decoration-[#4a34c4] underline-offset-4 transition-colors hover:text-[#6b4ef0]" href="/recover">
             {translate(locale, "Forgot password?")}
           </Link>
         </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { AuthForm } from "@/features/auth/auth-form";
 import { LanguageSelector } from "@/features/i18n/language-selector";
 import { getRequestLocale } from "@/lib/i18n/server";
@@ -26,48 +26,49 @@ export default async function LoginPage({
       : "/workspace";
 
   return (
-    <main className="grid min-h-[100dvh] grid-cols-1 bg-paper lg:grid-cols-[1fr_0.9fr]">
-      <section className="relative flex min-h-[38dvh] flex-col justify-between overflow-hidden bg-forest px-6 py-6 text-white sm:px-10 lg:min-h-[100dvh] lg:px-14 lg:py-10">
-        <Link className="inline-flex w-fit items-center gap-3" href="/">
-          <span className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/10">
-            <Sparkle size={17} weight="fill" />
-          </span>
-          <span className="text-lg font-semibold tracking-[-0.06em]">revoo</span>
-        </Link>
-        <div className="relative z-[1] max-w-[520px] py-12 lg:py-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#c6d7cb]">
-            {translate(locale, "Your work, held with care")}
-          </p>
-          <h1 className="mt-6 text-[clamp(2.7rem,5.6vw,5.6rem)] font-medium leading-[0.98] tracking-[-0.075em]">
-            {translate(locale, "Come back to")}
-            <br />
-            <span className="font-normal text-[#d0a186]">{translate(locale, "your people.")}</span>
-          </h1>
-          <p className="mt-6 max-w-[390px] text-sm leading-7 text-white/70 sm:text-base">
-            {translate(locale, "A calmer place for the familiar faces, well-kept details, and appointments that make your business yours.")}
-          </p>
-        </div>
-        <div className="hidden items-center justify-between border-t border-white/15 pt-5 text-xs text-white/55 lg:flex">
-          <span>{translate(locale, "Independent business, thoughtfully supported.")}</span>
-          <span>01 — 04</span>
-        </div>
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 -right-32 size-[420px] rounded-full border border-white/10 sm:size-[560px]">
-          <div className="absolute inset-10 rounded-full border border-white/10" />
-          <div className="absolute inset-24 rounded-full border border-white/10" />
-        </div>
-      </section>
+    <main className="login-page min-h-[100dvh] bg-[#191919] px-3 py-3 sm:px-6 sm:py-6 lg:px-10 lg:py-10">
+      <div className="mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[1500px] flex-col rounded-[32px] bg-[#f2f2f0] p-4 sm:min-h-[calc(100dvh-3rem)] sm:rounded-[42px] sm:p-6 lg:p-6">
+        <header className="mb-5 flex items-center justify-between px-1 sm:mb-7 sm:px-2">
+          <Link
+            aria-label={translate(locale, "Back to home")}
+            className="grid size-12 place-items-center rounded-full bg-white text-ink transition-transform hover:-translate-x-0.5 sm:size-16"
+            href="/"
+          >
+            <ArrowLeft aria-hidden="true" size={25} weight="bold" />
+          </Link>
+          <LanguageSelector className="login-language" variant="compact" />
+        </header>
 
-      <section className="flex min-h-[62dvh] flex-col px-5 py-6 sm:px-10 lg:min-h-[100dvh] lg:px-16 lg:py-10">
-        <div className="flex justify-end">
-          <LanguageSelector />
-        </div>
-        <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col justify-center py-12">
+        <section className="login-hero relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[30px] bg-[#6b4ef0] px-6 py-6 text-white sm:min-h-[330px] sm:rounded-[44px] sm:px-10 sm:py-9 lg:min-h-[370px] lg:px-10 lg:py-9">
+          <Link className="relative z-10 inline-flex w-fit items-center gap-3" href="/">
+            <span className="grid size-14 place-items-center rounded-full bg-white text-[#4a34c4] sm:size-[72px]">
+              <Sparkle aria-hidden="true" size={26} weight="fill" />
+            </span>
+            <span className="text-[25px] font-semibold tracking-[-0.06em] sm:text-[30px]">revoo</span>
+          </Link>
+          <div className="relative z-10 mt-12 max-w-[560px] sm:mt-16">
+            <p className="text-sm font-semibold uppercase tracking-[0.08em] text-white/75 sm:text-[17px]">
+              {translate(locale, "Your work, held with care")}
+            </p>
+            <h1 className="mt-4 text-[clamp(2.5rem,6vw,4.4rem)] font-normal leading-[1.03] tracking-[-0.055em]">
+              {translate(locale, "Come back to")}
+              <br />
+              <span className="text-[#d5e879]">{translate(locale, "your people.")}</span>
+            </h1>
+          </div>
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-[185px] -right-[100px] size-[400px] rounded-full border border-white/15 sm:-bottom-[210px] sm:-right-[110px] sm:size-[510px]">
+            <div className="absolute inset-[58px] rounded-full border border-white/15" />
+            <div className="absolute inset-[125px] rounded-full bg-white/10" />
+          </div>
+        </section>
+
+        <section className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-1 pb-4 pt-8 sm:px-3 sm:pb-6 sm:pt-12 lg:px-3 lg:pt-[52px]">
           <AuthForm redirectTo={redirectTo} />
-        </div>
-        <p className="text-center text-[11px] leading-5 text-muted">
+        </section>
+        <p className="mt-auto px-2 pb-1 text-center text-[11px] leading-5 text-muted sm:text-sm">
           {translate(locale, "By continuing, you agree to use Revoo in accordance with your business's privacy responsibilities.")}
         </p>
-      </section>
+      </div>
     </main>
   );
 }
