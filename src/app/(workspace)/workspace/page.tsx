@@ -99,7 +99,7 @@ export default async function WorkspaceHomePage() {
 
   return (
     <div className="-mx-4 -mt-7 -mb-10 min-h-dvh p-1.5 sm:-mx-7 sm:-mt-9 lg:-mx-10">
-      <div className="page-reveal mx-auto flex min-h-[calc(100dvh-12px)] w-full flex-col rounded-[32px] bg-canvas px-5 pb-28 pt-5 text-ink">
+      <div className="page-reveal mx-auto flex min-h-[calc(100dvh-12px)] w-full flex-col rounded-[32px] bg-canvas px-2 pb-28 pt-2 text-ink">
         <AppHeader
           title={workspace.name}
           subtitle={translate(locale, "Your studio")}
