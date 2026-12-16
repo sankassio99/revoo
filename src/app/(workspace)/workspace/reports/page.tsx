@@ -294,7 +294,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           )}
         </nav>
 
-        {workspace.role === "owner" ? (
+        {/* {workspace.role === "owner" ? (
           <form
             action="/workspace/reports"
             className="flex flex-wrap items-center gap-2"
@@ -324,7 +324,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
               {t("Apply filter")}
             </button>
           </form>
-        ) : null}
+        ) : null} */}
       </div>
 
       <section

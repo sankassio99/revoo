@@ -132,8 +132,8 @@ export async function AppFrame({
           items={[
             { key: "home", label: translate(locale, "Overview"), icon: <IconHome aria-hidden="true" stroke={1.5} />, href: "/workspace" },
             { key: "calendar", label: translate(locale, "Appointments"), icon: <IconCalendar aria-hidden="true" stroke={1.5} />, href: "/workspace/appointments" },
-            { key: "settings", label: translate(locale, "Settings"), icon: <IconSettings aria-hidden="true" stroke={1.5} />, href: "/workspace/settings" },
             { key: "reports", label: translate(locale, "Reports"), icon: <ChartLineUp aria-hidden="true" size={22} />, href: "/workspace/reports" },
+            { key: "settings", label: translate(locale, "Settings"), icon: <IconSettings aria-hidden="true" stroke={1.5} />, href: "/workspace/settings" },
           ]}
         />
       </SidebarInset>
