@@ -52,8 +52,8 @@ export async function AppFrame({
   };
 
   return (
-    <SidebarProvider className="min-h-[100dvh] bg-paper" style={sidebarStyle}>
-      <Sidebar className="border-r-0 bg-forest">
+    <SidebarProvider className="min-h-[100dvh]" style={sidebarStyle}>
+      <Sidebar className="border-r-0 bg-ink">
         <SidebarHeader className="px-4 pb-3 pt-5">
           <Link className="flex items-center gap-3 px-2 pb-5 pt-1" href="/" aria-label={translate(locale, "Revoo home")}>
             <span className="grid size-9 place-items-center rounded-full border border-white/15 bg-white/10 text-white">
