@@ -217,12 +217,12 @@ export function AppointmentCreationFlow({
   return (
     <Sheet open onOpenChange={(open) => { if (!open) closeFlow(); }}>
       <SheetContent
-        className="!inset-0 !h-[100dvh] !w-full !max-w-none !gap-0 !rounded-none !border-0 !bg-[#f5f4f0] !p-0"
+        className={`!inset-0 !h-[100dvh] !w-full !max-w-none !gap-0 !rounded-none !border-0 !p-0 ${step === "complete" ? "!bg-white" : "!bg-[#f5f4f0]"}`}
         showCloseButton={false}
       >
         <SheetTitle className="sr-only">{t("New appointment")}</SheetTitle>
         <SheetDescription className="sr-only">{t("Book an appointment in five steps.")}</SheetDescription>
-        <header className="shrink-0 border-b border-line/70 bg-[#f5f4f0] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7">
+        <header className={`shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7 ${step === "complete" ? "bg-white pb-2" : "border-b border-line/70 bg-[#f5f4f0] pb-3"}`}>
           <div className="mx-auto flex max-w-2xl items-center gap-3">
             <button
               aria-label={step === "date" || step === "complete" ? t("Close appointment flow") : t("Go back")}
@@ -238,7 +238,7 @@ export function AppointmentCreationFlow({
                 ? <IconX aria-hidden="true" size={18} />
                 : <IconArrowLeft aria-hidden="true" size={18} />}
             </button>
-            <p className="min-w-0 flex-1 text-left text-lg font-semibold tracking-[-0.03em] text-ink">{t("New appointment")}</p>
+            {step !== "complete" && <p className="min-w-0 flex-1 text-left text-lg font-semibold tracking-[-0.03em] text-ink">{t("New appointment")}</p>}
           </div>
           {step !== "complete" && (
             <nav aria-label={t("Appointment steps")} className="flex justify-center mx-auto mt-3 max-w-2xl">
@@ -281,7 +281,7 @@ export function AppointmentCreationFlow({
           )}
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-28 pt-4 sm:px-7 sm:pt-6">
+        <main className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-7 ${step === "complete" ? "bg-white pb-8 pt-4" : "bg-[#f5f4f0] pb-28 pt-4 sm:pt-6"}`}>
           <div className="mx-auto w-full max-w-2xl">
             {step === "date" && (
               <AppointmentDateStep
@@ -358,6 +358,12 @@ export function AppointmentCreationFlow({
             {step === "complete" && client && (
               <AppointmentCompleteStep
                 client={client}
+                date={selectedDate}
+                today={today}
+                time={selectedTime}
+                durationMinutes={durationMinutes}
+                professionalName={selectedProfessional?.name ?? ""}
+                serviceName={selectedServices.map((service) => service.name).join(", ")}
                 onFinish={closeFlow}
                 tenantId={tenantId}
               />

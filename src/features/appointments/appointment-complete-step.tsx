@@ -1,20 +1,44 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { IconCheck } from "@tabler/icons-react";
+import { IconBrandWhatsapp, IconCheck } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
+import { formatCalendarDate } from "@/features/appointments/appointment-flow.utils";
 import type { AppointmentFlowClient } from "@/features/appointments/appointment-flow.types";
+
+function wallTimeAfter(time: string, durationMinutes: number) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const result = new Date(Date.UTC(2026, 0, 1, hours, minutes + durationMinutes));
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }).format(result);
+}
 
 export function AppointmentCompleteStep({
   tenantId,
   client,
+  date,
+  today,
+  time,
+  durationMinutes,
+  professionalName,
+  serviceName,
   onFinish,
 }: {
   tenantId: string;
   client: AppointmentFlowClient;
+  date: string;
+  today: string;
+  time: string;
+  durationMinutes: number;
+  professionalName: string;
+  serviceName: string;
   onFinish: () => void;
 }) {
   const { locale } = useLanguage();
@@ -23,6 +47,10 @@ export function AppointmentCompleteStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const appointmentDate = date === today
+    ? t("Today")
+    : formatCalendarDate(date, locale, { day: "numeric", month: "short" });
+  const appointmentTime = `${time} ${t("to")} ${wallTimeAfter(time, durationMinutes)}`;
 
   async function savePhone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,26 +76,32 @@ export function AppointmentCompleteStep({
   }
 
   return (
-    <section aria-labelledby="appointment-complete-title" className="grid gap-6 py-5 text-center">
-      <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-soft text-brand">
-        <IconCheck aria-hidden="true" size={30} />
-      </span>
-      <div>
-        <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink" id="appointment-complete-title">{t("Appointment confirmed")}</h2>
-        <p className="mt-2 text-sm text-muted">{t("The appointment has been added to the calendar.")}</p>
+    <section aria-labelledby="appointment-complete-title" className="grid gap-6 bg-white pb-8 text-left">
+      <div className="relative isolate overflow-hidden rounded-[28px] bg-brand px-5 pb-5 pt-[22px] text-white sm:px-6">
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-[60px] -z-10 size-[220px] rounded-full border border-white/15" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-11 -right-6 -z-10 size-[140px] rounded-full border border-white/15" />
+        <span className="grid size-14 place-items-center rounded-full bg-leaf text-leaf-deep">
+          <IconCheck aria-hidden="true" size={28} />
+        </span>
+        <h2 className="mt-[18px] text-[32px] leading-[1.08] tracking-[-0.03em]" id="appointment-complete-title">{t("Appointment confirmed")}</h2>
+        <div className="mt-[18px] border-t border-white/20 pt-3.5">
+          <p className="text-xl tracking-[-0.02em]">{client.name} · {serviceName}</p>
+          <p className="mt-1 text-sm text-brand-tint">{appointmentDate} · {appointmentTime} · {professionalName}</p>
+        </div>
       </div>
 
       {!client.phone && !saved ? (
-        <form className="grid gap-3 rounded-2xl bg-white p-4 text-left" onSubmit={(event) => void savePhone(event)}>
-          <div>
-            <h3 className="text-sm font-medium text-ink">{t("Add a phone number for reminders")}</h3>
-            <p className="mt-1 text-xs text-muted">{t("This is optional and can be added later.")}</p>
+        <form className="grid gap-4 px-1" onSubmit={(event) => void savePhone(event)}>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-[22px] leading-tight tracking-[-0.02em] text-ink">{t("Add a phone number for reminders")}</h3>
+            <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs text-muted">{t("Optional")}</span>
           </div>
-          <label className="grid gap-1.5 text-xs font-medium text-ink" htmlFor="appointment-customer-phone">
-            {t("Phone number")}
+          <label className="grid gap-1 rounded-[20px] border-2 border-brand bg-white px-4 py-2.5 focus-within:ring-2 focus-within:ring-brand/20" htmlFor="appointment-customer-phone">
+            <span className="text-xs text-muted">{t("Phone number")}</span>
             <Input
               autoComplete="tel"
               id="appointment-customer-phone"
+              className="h-7 border-0 bg-white p-0 text-base shadow-none placeholder:text-muted/60 focus-visible:ring-0"
               onChange={(event) => setPhone(event.target.value)}
               placeholder="+351 912 345 678"
               required
@@ -76,17 +110,18 @@ export function AppointmentCompleteStep({
             />
           </label>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-          <Button className="w-full rounded-full bg-forest text-white" disabled={busy} type="submit">
+          <Button className="h-[52px] w-full rounded-full bg-brand text-base text-white hover:bg-brand-hover" disabled={busy} type="submit">
+            {!busy && <IconBrandWhatsapp aria-hidden="true" data-icon="inline-start" size={20} />}
             {t(busy ? "Saving…" : "Save phone number")}
           </Button>
-          <button className="min-h-10 text-sm text-muted underline underline-offset-4" onClick={onFinish} type="button">
+          <button className="min-h-10 text-sm text-brand-deep" onClick={onFinish} type="button">
             {t("Skip for now")}
           </button>
         </form>
       ) : (
         <div className="grid gap-3">
-          {saved && <p className="text-sm text-muted">{t("Phone number saved.")}</p>}
-          <Button className="w-full rounded-full bg-forest text-white" onClick={onFinish} type="button">
+          {saved && <p className="text-center text-sm text-muted">{t("Phone number saved.")}</p>}
+          <Button className="h-[52px] w-full rounded-full bg-brand text-base text-white hover:bg-brand-hover" onClick={onFinish} type="button">
             {t("Back to calendar")}
           </Button>
         </div>
