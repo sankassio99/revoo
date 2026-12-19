@@ -27,6 +27,7 @@ import { AppointmentClientStep } from "@/features/appointments/appointment-clien
 import { AppointmentServiceStep } from "@/features/appointments/appointment-service-step";
 import { AppointmentConfirmStep } from "@/features/appointments/appointment-confirm-step";
 import { AppointmentCompleteStep } from "@/features/appointments/appointment-complete-step";
+import { PublicProfessionalStep } from "@/features/public-booking/public-professional-step";
 import type {
   AppointmentFlowClient,
   AppointmentFlowStep,
@@ -34,8 +35,11 @@ import type {
   AppointmentServiceOption,
 } from "@/features/appointments/appointment-flow.types";
 
-const flowSteps: AppointmentFlowStep[] = ["date", "time", "client", "service", "confirm"];
-const stepLabelKeys: Record<AppointmentFlowStep, string> = {
+type AppointmentCreationStep = "professional" | AppointmentFlowStep;
+
+const standardFlowSteps: AppointmentFlowStep[] = ["date", "time", "client", "service", "confirm"];
+const stepLabelKeys: Record<AppointmentCreationStep, string> = {
+  professional: "Professional",
   date: "Date",
   time: "Time",
   client: "Client",
@@ -43,10 +47,6 @@ const stepLabelKeys: Record<AppointmentFlowStep, string> = {
   confirm: "Confirm",
   complete: "Appointment confirmed",
 };
-
-function stepIndex(step: AppointmentFlowStep) {
-  return flowSteps.indexOf(step);
-}
 
 export function AppointmentCreationFlow({
   tenantId,
@@ -76,15 +76,28 @@ export function AppointmentCreationFlow({
   const router = useRouter();
   const { locale } = useLanguage();
   const t = (text: string) => translate(locale, text);
-  const [step, setStep] = useState<AppointmentFlowStep>(initialLocalStart ? "time" : "date");
+  const flowSteps: AppointmentCreationStep[] = role === "owner"
+    ? ["professional", ...standardFlowSteps]
+    : standardFlowSteps;
+  const stepIndex = (target: AppointmentCreationStep) => flowSteps.indexOf(target);
+  const firstStep: AppointmentCreationStep = role === "owner" ? "professional" : "date";
+  const soleOwnerProfessional = role === "owner" && professionals.length === 1
+    ? professionals[0]?.id
+    : undefined;
+  const defaultProfessionalId = role === "owner"
+    ? professionals.find((professional) => professional.id === initialProfessionalId)?.id ?? soleOwnerProfessional ?? ""
+    : initialProfessionalId ?? "";
+  const [step, setStep] = useState<AppointmentCreationStep>(
+    role === "owner" ? "professional" : initialLocalStart ? "time" : "date",
+  );
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selectedTime, setSelectedTime] = useState(initialLocalStart?.slice(11) ?? "");
-  const [professionalId, setProfessionalId] = useState(initialProfessionalId ?? "");
+  const [professionalId, setProfessionalId] = useState(defaultProfessionalId);
   const [client, setClient] = useState<AppointmentFlowClient | null>(null);
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [sendReminder, setSendReminder] = useState(true);
   const [returnToConfirm, setReturnToConfirm] = useState(false);
-  const [stepCanContinue, setStepCanContinue] = useState(false);
+  const [stepCanContinue, setStepCanContinue] = useState(role === "owner" && Boolean(defaultProfessionalId));
   const [availabilityEpoch, setAvailabilityEpoch] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -102,9 +115,15 @@ export function AppointmentCreationFlow({
     setStepCanContinue(canContinue);
   }, []);
 
-  function navigateTo(target: AppointmentFlowStep, editing = false) {
+  function navigateTo(target: AppointmentCreationStep, editing = false) {
     setError("");
-    setStepCanContinue(false);
+    setStepCanContinue(
+      target === "professional"
+        ? Boolean(professionalId)
+        : target === "client"
+          ? Boolean(client)
+          : false,
+    );
     setReturnToConfirm(editing);
     setStep(target);
   }
@@ -125,6 +144,11 @@ export function AppointmentCreationFlow({
     setProfessionalId(id);
     setError("");
   }, [professionalId]);
+
+  const chooseProfessional = useCallback((id: string) => {
+    changeProfessional(id);
+    setStepCanContinue(Boolean(id));
+  }, [changeProfessional]);
 
   function changeDate(date: string) {
     if (date !== selectedDate) setSelectedTime("");
@@ -201,17 +225,20 @@ export function AppointmentCreationFlow({
 
   const selectedClientLabel = client?.name ?? "";
   const selectedServicesLabel = selectedServices.map((service) => service.name).join(", ");
-  const stepSummary = step === "date"
-    ? `${t("Continue")} · ${formatCalendarDate(selectedDate, locale, { day: "numeric", month: "short" })}`
-    : step === "time"
-      ? `${t("Continue")} · ${selectedTime || t("Choose a time")}`
-      : step === "client"
-        ? `${t("Continue")} · ${selectedClientLabel || t("Choose a client")}`
-        : step === "service"
-          ? `${t("Continue")} · ${durationMinutes} ${t("min")} · ${new Intl.NumberFormat(locale, { style: "currency", currency }).format(priceMinorUnits / 100)}`
-          : t("Continue");
+  const stepSummary = step === "professional"
+    ? `${t("Continue")} · ${selectedProfessional?.name ?? t("Choose a professional")}`
+    : step === "date"
+      ? `${t("Continue")} · ${formatCalendarDate(selectedDate, locale, { day: "numeric", month: "short" })}`
+      : step === "time"
+        ? `${t("Continue")} · ${selectedTime || t("Choose a time")}`
+        : step === "client"
+          ? `${t("Continue")} · ${selectedClientLabel || t("Choose a client")}`
+          : step === "service"
+            ? `${t("Continue")} · ${durationMinutes} ${t("min")} · ${new Intl.NumberFormat(locale, { style: "currency", currency }).format(priceMinorUnits / 100)}`
+            : t("Continue");
 
-  function completedValue(item: AppointmentFlowStep) {
+  function completedValue(item: AppointmentCreationStep) {
+    if (item === "professional") return selectedProfessional?.name ?? "";
     if (item === "date") return formatCalendarDate(selectedDate, locale, { day: "numeric", month: "short" });
     if (item === "time") return selectedTime;
     if (item === "client") return client?.name ?? "";
@@ -231,20 +258,22 @@ export function AppointmentCreationFlow({
         showCloseButton={false}
       >
         <SheetTitle className="sr-only">{t("New appointment")}</SheetTitle>
-        <SheetDescription className="sr-only">{t("Book an appointment in five steps.")}</SheetDescription>
+        <SheetDescription className="sr-only">
+          {t(role === "owner" ? "Book an appointment in six steps." : "Book an appointment in five steps.")}
+        </SheetDescription>
         <header className={`shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7 ${step === "complete" ? "bg-white pb-2" : "border-b border-line/70 bg-[#f5f4f0] pb-3"}`}>
           <div className="mx-auto flex max-w-2xl items-center gap-3">
             <button
-              aria-label={step === "date" || step === "complete" ? t("Close appointment flow") : t("Go back")}
+              aria-label={step === firstStep || step === "complete" ? t("Close appointment flow") : t("Go back")}
               className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-ink hover:bg-surface"
               onClick={() => {
-                if (step === "date" || step === "complete") closeFlow();
+                if (step === firstStep || step === "complete") closeFlow();
                 else if (returnToConfirm) navigateTo("confirm");
                 else navigateTo(flowSteps[Math.max(0, stepIndex(step) - 1)]);
               }}
               type="button"
             >
-              {step === "date" || step === "complete"
+              {step === firstStep || step === "complete"
                 ? <IconX aria-hidden="true" size={18} />
                 : <IconArrowLeft aria-hidden="true" size={18} />}
             </button>
@@ -305,12 +334,20 @@ export function AppointmentCreationFlow({
 
         <main className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-7 ${step === "complete" ? "bg-white pb-8 pt-4" : "bg-[#f5f4f0] pb-28 pt-4 sm:pt-6"}`}>
           <div className="mx-auto w-full max-w-2xl">
+            {step === "professional" && (
+              <PublicProfessionalStep
+                onSelectProfessional={chooseProfessional}
+                professionals={professionals}
+                selectedProfessionalId={professionalId}
+              />
+            )}
             {step === "date" && (
               <AppointmentDateStep
                 availabilityEpoch={availabilityEpoch}
                 loadAvailability={fetchAppointmentAvailability}
                 onCanContinue={updateCanContinue}
                 onSelectDate={changeDate}
+                professionalId={role === "owner" ? professionalId : undefined}
                 selectedDate={selectedDate}
                 tenantId={tenantId}
                 today={today}

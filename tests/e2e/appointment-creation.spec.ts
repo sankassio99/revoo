@@ -64,17 +64,24 @@ test.beforeEach(async ({ page }) => {
   }
 });
 
-test("books a name-only client through the five-step flow and recovers from a stale slot on mobile", async ({ page }) => {
+test("books a name-only client through the owner professional-first flow and recovers from a stale slot on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { tenantId } = await createBookingWorkspace(page);
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-  await page.goto(`/workspace/appointments?date=${tomorrow}&new=1`);
+  await page.goto(`/workspace/appointments?date=${tomorrow}&new=1&start=${tomorrow}T09:00`);
 
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Principal" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Appointment steps" }).getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByRole("heading", { name: "Who would you like to see?" })).toBeVisible();
+  const initialProfessional = page.getByRole("button", { name: /Alex/ }).first();
+  await expect(initialProfessional).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Continue · Alex", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "What day?" })).toBeVisible();
   await page.getByRole("button", { name: /^Continue ·/ }).click();
+  await expect(page.getByRole("heading", { name: "What time?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "09:00", exact: true })).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByLabel("Professional").selectOption({ label: "Alex" });
   await page.getByRole("button", { name: "09:00", exact: true }).click();
   await page.getByRole("button", { name: /^Continue · 09:00$/ }).click();
 
@@ -175,7 +182,12 @@ test("staff see and update only their professional's appointments while owners s
   };
 
   await page.goto(`/workspace/appointments?date=${tomorrow}&new=1`);
+  await expect(page.getByRole("heading", { name: "Who would you like to see?" })).toBeVisible();
+  await page.getByRole("button", { name: /Alex/ }).first().click();
+  await page.getByRole("button", { name: "Continue · Alex", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "What day?" })).toBeVisible();
   await page.getByRole("button", { name: /^Continue ·/ }).click();
+  await expect(page.getByRole("heading", { name: "What time?" })).toBeVisible();
   await expect(page.getByLabel("Professional").getByRole("option", { name: "Alex" })).toHaveCount(1);
   await expect(page.getByLabel("Professional").getByRole("option", { name: "Jordan" })).toHaveCount(1);
 
