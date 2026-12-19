@@ -18,7 +18,7 @@ export function CatalogManager({
   owner: boolean;
 }) {
   return (
-    <div className="grid gap-10 xl:grid-cols-2">
+    <div className="grid min-w-0 gap-10 xl:grid-cols-2">
       <CatalogServiceSection
         currency={currency}
         owner={owner}

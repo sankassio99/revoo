@@ -116,7 +116,7 @@ export function CatalogProfessionalSection({
         else closeForm();
       }}
     >
-      <section aria-labelledby="professionals-heading">
+      <section aria-labelledby="professionals-heading" className="min-w-0">
         <div className="flex items-end justify-between gap-3 pb-4">
           {!onboarding && (
             <div>
@@ -138,22 +138,22 @@ export function CatalogProfessionalSection({
           </div>
         </div>
 
-        <ul className="grid gap-3 pt-2">
+        <ul className="grid min-w-0 gap-3 pt-2">
           {professionals.map((professional) => {
             const names = professional.serviceIds
               .map((serviceId) => services.find((service) => service.id === serviceId)?.name)
               .filter((name): name is string => Boolean(name));
             return (
               <li
-                className="flex items-center gap-3 rounded-2xl bg-white p-4"
+                className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-4"
                 key={professional.id}
               >
                 <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
                   {professional.name.trim().slice(0, 2).toLocaleUpperCase(locale)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{professional.name}</p>
-                  <p className="mt-1 truncate text-xs text-muted">{names.join(", ") || translate(locale, "No services")}</p>
+                  <p className="wrap-break-word text-sm font-medium text-ink">{professional.name}</p>
+                  <p className="mt-1 wrap-break-word text-xs text-muted">{names.join(", ") || translate(locale, "No services")}</p>
                 </div>
                 <Badge variant={professional.status === "active" ? "secondary" : "outline"}>
                   {translate(locale, professional.status)}

@@ -136,7 +136,7 @@ export function CatalogServiceSection({
         else closeForm();
       }}
     >
-      <section aria-labelledby="services-heading">
+      <section aria-labelledby="services-heading" className="min-w-0">
         <div className="flex items-end justify-between gap-3 pb-4">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">{translate(locale, "What you offer")}</p>
@@ -155,17 +155,17 @@ export function CatalogServiceSection({
         </div>
 
         {services.length ? (
-          <ul className="grid gap-3 pt-2">
+          <ul className="grid min-w-0 gap-3 pt-2">
             {services.map((service) => (
               <li
-                className="flex items-center gap-3 rounded-2xl bg-white p-4"
+                className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-4"
                 key={service.id}
               >
                 <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
                   <ShootingStar className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-ink">{service.name}</p>
+                  <p className="wrap-break-word text-sm font-medium text-ink">{service.name}</p>
                   <p className="mt-1 text-xs text-muted">
                     {formatNumber(service.durationMinutes, locale)} {translate(locale, "min")} <span className="px-1 text-line">·</span>
                     {formatCurrency(service.priceMinorUnits / 100, currency, locale)}
