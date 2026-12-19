@@ -271,3 +271,87 @@ test("uses the shared navigation on mobile and closes it after navigation", asyn
   await expect(page).toHaveURL(/\/workspace\/settings\/catalog$/);
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("manages team invitations through dialogs on mobile and desktop", async ({ page }) => {
+  const serviceResponse = await page.request.post(
+    `/api/workspaces/${tenantId}/catalog`,
+    {
+      data: {
+        kind: "service",
+        value: { name: "Consultation", durationMinutes: 30, priceMinorUnits: 0 },
+      },
+    },
+  );
+  expect(serviceResponse.status()).toBe(201);
+  const { id: serviceId } = (await serviceResponse.json()) as { id: string };
+
+  const professionalResponse = await page.request.post(
+    `/api/workspaces/${tenantId}/catalog`,
+    {
+      data: {
+        kind: "professional",
+        value: { name: "Avery", serviceIds: [serviceId] },
+      },
+    },
+  );
+  expect(professionalResponse.status()).toBe(201);
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/workspace/settings/team");
+
+    const createInviteButton = page.getByRole("button", {
+      name: "Create Invite",
+      exact: true,
+    });
+    const recentInvitationsButton = page.getByRole("button", {
+      name: "Recent invitations",
+      exact: true,
+    });
+    await expect(createInviteButton).toBeVisible();
+    await expect(recentInvitationsButton).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Workspace members" }),
+    ).toBeVisible();
+
+    await recentInvitationsButton.click();
+    let dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Recent invitations" })).toBeVisible();
+    if (viewport.width === 390) {
+      await expect(
+        dialog.getByText("No invitations have been created for this workspace."),
+      ).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await createInviteButton.click();
+    dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Create Invite" })).toBeVisible();
+    await dialog.getByLabel("Team member's email").fill(
+      `invite-${viewport.width}-${randomUUID()}@example.test`,
+    );
+    const inviteEmail = await dialog.getByLabel("Team member's email").inputValue();
+    await dialog.getByRole("button", { name: "Create invitation" }).click();
+
+    const invitationLink = dialog.getByLabel("One-time invitation link");
+    await expect(invitationLink).toHaveValue(/\/accept-invitation\?/);
+    await expect(dialog.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await expect(dialog.getByText("Invitation created. Share this one-time link with the invited person.")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await recentInvitationsButton.click();
+    dialog = page.getByRole("dialog");
+    const invitationEntry = dialog.locator("li").filter({ hasText: inviteEmail });
+    await expect(invitationEntry).toContainText(inviteEmail);
+    await invitationEntry.getByRole("button", { name: "Revoke" }).click();
+    await expect(invitationEntry).toContainText("Revoked");
+    await expect(invitationEntry.getByRole("button", { name: "Revoke" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+});

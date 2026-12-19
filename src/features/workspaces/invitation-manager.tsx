@@ -2,6 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { WorkspaceInvitationForm } from "@/features/workspaces/workspace-invitation-form";
@@ -42,6 +50,8 @@ export function InvitationManager({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [createInviteOpen, setCreateInviteOpen] = useState(false);
+  const [recentInvitationsOpen, setRecentInvitationsOpen] = useState(false);
 
   async function revoke(invitationId: string) {
     setBusy(true);
@@ -137,45 +147,74 @@ export function InvitationManager({
   }
 
   return (
-    <div className="grid gap-9 lg:grid-cols-[0.8fr_1.2fr]">
-      <WorkspaceInvitationForm
-        professionals={professionals}
-        tenantId={tenantId}
-      />
+    <div className="grid gap-9">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Dialog onOpenChange={setCreateInviteOpen} open={createInviteOpen}>
+          <DialogTrigger render={<Button className="w-full sm:w-auto" leftIcon={<span aria-hidden="true">+</span>} type="button" variant="accent" />}>
+            {translate(locale, "Create Invite")}
+          </DialogTrigger>
+          {createInviteOpen && (
+            <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle id="invite-heading">{translate(locale, "Create Invite")}</DialogTitle>
+              </DialogHeader>
+              <WorkspaceInvitationForm
+                onCancel={() => setCreateInviteOpen(false)}
+                professionals={professionals}
+                tenantId={tenantId}
+              />
+            </DialogContent>
+          )}
+        </Dialog>
 
-      <section aria-labelledby="invitations-heading">
-        <h2 className="text-sm font-medium text-ink" id="invitations-heading">{translate(locale, "Recent invitations")}</h2>
-        {invitations.length ? (
-          <ul className="mt-4 divide-y divide-line border-y border-line">
-            {invitations.map((invitation) => (
-              <li className="flex flex-wrap items-center gap-3 py-4" key={invitation.id}>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
-                  <p className="mt-1 text-[11px] capitalize text-muted">
-                    {translate(locale, invitation.status)}{invitation.expiresAt && invitation.status === "pending" ? ` · ${translate(locale, "expires")} ${new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(invitation.expiresAt))}` : ""}
-                  </p>
-                </div>
-                {invitation.status === "pending" && (
-                  <button className="text-xs font-medium text-muted hover:text-red-700 disabled:opacity-60" disabled={busy} onClick={() => void revoke(invitation.id)} type="button">{translate(locale, "Revoke")}</button>
+        <Dialog onOpenChange={setRecentInvitationsOpen} open={recentInvitationsOpen}>
+          <DialogTrigger render={<Button className="w-full sm:w-auto" type="button" variant="outline" />}>
+            {translate(locale, "Recent invitations")}
+          </DialogTrigger>
+          {recentInvitationsOpen && (
+            <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle id="invitations-heading">{translate(locale, "Recent invitations")}</DialogTitle>
+              </DialogHeader>
+              <section aria-labelledby="invitations-heading">
+                {invitations.length ? (
+                  <ul className="mt-4 divide-y divide-line border-y border-line">
+                    {invitations.map((invitation) => (
+                      <li className="flex flex-wrap items-center gap-3 py-4" key={invitation.id}>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
+                          <p className="mt-1 text-[11px] capitalize text-muted">
+                            {translate(locale, invitation.status)}{invitation.expiresAt && invitation.status === "pending" ? ` · ${translate(locale, "expires")} ${new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(invitation.expiresAt))}` : ""}
+                          </p>
+                        </div>
+                        {invitation.status === "pending" && (
+                          <button className="text-xs font-medium text-muted hover:text-red-700 disabled:opacity-60" disabled={busy} onClick={() => void revoke(invitation.id)} type="button">{translate(locale, "Revoke")}</button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 border-y border-line py-7 text-xs text-muted">{translate(locale, "No invitations have been created for this workspace.")}</p>
                 )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 border-y border-line py-7 text-xs text-muted">{translate(locale, "No invitations have been created for this workspace.")}</p>
-        )}
-      </section>
+              </section>
+              {(error || message) && <p aria-live={error ? "assertive" : "polite"} className={`mt-3 text-xs ${error ? "text-red-700" : "text-forest"}`}>{error || message}</p>}
+            </DialogContent>
+          )}
+        </Dialog>
+      </div>
+
       <section aria-labelledby="members-heading" className="lg:col-span-2">
         <h2 className="text-sm font-medium text-ink" id="members-heading">{translate(locale, "Workspace members")}</h2>
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {members.map((member) => (
             <li className="flex flex-wrap items-center gap-3 py-4" key={member.userId}>
-              <div className="min-w-0 flex-1">
+              <div className="flex-1">
                 <p className="truncate text-sm font-medium text-ink">
                   {member.displayName || member.email || translate(locale, "Team member")}
                 </p>
                 <p className="mt-1 text-[11px] capitalize text-muted">{translate(locale, member.role)} · {translate(locale, member.status)}</p>
               </div>
+              <div className="flex flex-wrap items-center gap-3">
               {member.status === "active" && member.userId !== currentUserId && (
                 <label className="grid gap-1 text-[10px] font-medium text-muted">
                   {translate(locale, "Workspace role")}
@@ -217,12 +256,13 @@ export function InvitationManager({
               {member.role === "staff" && member.status === "active" && (
                 <button className="text-xs font-medium text-muted hover:text-red-700 disabled:opacity-60" disabled={busy} onClick={() => void revokeMember(member.userId)} type="button">{translate(locale, "Revoke access")}</button>
               )}
+              </div>
             </li>
           ))}
           {!members.length && <li className="py-5 text-xs text-muted">{translate(locale, "No team members yet.")}</li>}
         </ul>
       </section>
-      {(error || message) && <p aria-live={error ? "assertive" : "polite"} className={`lg:col-span-2 text-xs ${error ? "text-red-700" : "text-forest"}`}>{error || message}</p>}
+      {!recentInvitationsOpen && (error || message) && <p aria-live={error ? "assertive" : "polite"} className={`text-xs ${error ? "text-red-700" : "text-forest"}`}>{error || message}</p>}
     </div>
   );
 }
