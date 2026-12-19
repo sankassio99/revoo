@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconCheck, IconChevronRight, IconClock, IconSearch, IconUserPlus } from "@tabler/icons-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CustomerForm } from "@/features/customers/customer-form";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { translate } from "@/lib/i18n/messages";
 import { maskPhone } from "@/features/appointments/appointment-flow.utils";
@@ -57,7 +65,7 @@ export function AppointmentClientStep({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<CustomerPageCursor | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [error, setError] = useState("");
   const [duplicateNotice, setDuplicateNotice] = useState("");
   const trimmedQuery = query.trim();
@@ -145,35 +153,6 @@ export function AppointmentClientStep({
       setError(cause instanceof Error ? t(cause.message) : t("Customers could not be loaded."));
     } finally {
       setLoadingMore(false);
-    }
-  }
-
-  async function createClient() {
-    if (trimmedQuery.length < 2) return;
-    setCreating(true);
-    setError("");
-    setDuplicateNotice("");
-    try {
-      const response = await fetch(`/api/workspaces/${encodeURIComponent(tenantId)}/customers`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmedQuery, phone: "" }),
-      });
-      const result = await response.json() as { id?: string; possibleDuplicate?: boolean; error?: string };
-      if (!response.ok || !result.id) throw new Error(result.error ?? "Customer could not be saved.");
-      const created: AppointmentFlowClient = {
-        id: result.id,
-        name: trimmedQuery,
-        phone: "",
-        lastVisitAt: null,
-        isNewlyCreated: true,
-      };
-      onSelectClient(created);
-      if (result.possibleDuplicate) setDuplicateNotice(t("A customer with a similar name already exists. Please make sure this is a new client."));
-    } catch (cause) {
-      setError(cause instanceof Error ? t(cause.message) : t("Customer could not be saved."));
-    } finally {
-      setCreating(false);
     }
   }
 
@@ -278,13 +257,18 @@ export function AppointmentClientStep({
         </button>
       )}
 
-      {trimmedQuery.length >= 2 && (
+      {trimmedQuery.length >= 2 && !(
+        client?.isNewlyCreated && customers.some((customer) => customer.id === client.id)
+      ) && (
         <div className="grid gap-2">
           {customers.length > 0 && <p className="text-xs text-muted">{t("Not one of these?")}</p>}
           <button
-            className="flex min-h-14 items-center gap-3 rounded-2xl bg-ink px-3 text-left text-sm text-white disabled:opacity-60"
-            disabled={creating}
-            onClick={() => void createClient()}
+            className="flex min-h-14 items-center gap-3 rounded-2xl bg-ink px-3 text-left text-sm text-white"
+            onClick={() => {
+              setError("");
+              setDuplicateNotice("");
+              setCreateDialogOpen(true);
+            }}
             type="button"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f2b5] text-ink">
@@ -293,7 +277,6 @@ export function AppointmentClientStep({
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{t("Create")} “{trimmedQuery}” {t("as a new client")}</span>
               <span className="mt-0.5 block text-xs text-white/65">{t("Only the name is required.")}</span>
-              {creating && <span className="ml-2 text-xs text-white/65">{t("Creating…")}</span>}
             </span>
             <IconChevronRight aria-hidden="true" className="shrink-0 text-white/70" size={18} />
           </button>
@@ -304,6 +287,45 @@ export function AppointmentClientStep({
       {loading && <p aria-live="polite" className="text-sm text-muted">{t("Searching…")}</p>}
       {duplicateNotice && <p className="rounded-xl bg-warning-soft p-3 text-sm text-ink" role="status">{duplicateNotice}</p>}
       {error && <p aria-live="polite" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" role="alert">{error}</p>}
+
+      <Dialog onOpenChange={setCreateDialogOpen} open={createDialogOpen}>
+        {createDialogOpen && (
+          <DialogContent backdropClassName="z-[70]" className="z-[80] max-h-[90vh] max-w-2xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{t("Create new client")}</DialogTitle>
+              <DialogDescription>{t("Only the name is required.")}</DialogDescription>
+            </DialogHeader>
+            <CustomerForm
+              initialName={trimmedQuery}
+              onCancel={() => setCreateDialogOpen(false)}
+              onSaved={(saved, result) => {
+                const created: CustomerResult = {
+                  id: saved.id,
+                  name: saved.name,
+                  phone: saved.phone,
+                  lastVisitAt: null,
+                };
+                setCustomers((current) => [
+                  created,
+                  ...current.filter((customer) => customer.id !== created.id),
+                ]);
+                setQuery(saved.name);
+                onSelectClient({
+                  ...created,
+                  isNewlyCreated: true,
+                });
+                if (result.possibleDuplicate) {
+                  setDuplicateNotice(t("A customer with a similar name already exists. Please make sure this is a new client."));
+                }
+                setCreateDialogOpen(false);
+              }}
+              mode="onboarding"
+              phoneRequired={false}
+              tenantId={tenantId}
+            />
+          </DialogContent>
+        )}
+      </Dialog>
     </section>
   );
 }

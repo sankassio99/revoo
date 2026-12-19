@@ -17,15 +17,22 @@ import { translate } from "@/lib/i18n/messages";
 export function CustomerForm({
   tenantId,
   initial,
+  initialName,
   mode = "full",
+  phoneRequired = true,
   onSaved,
   onBusyChange,
   onCancel,
 }: {
   tenantId: string;
   initial?: CustomerRecord;
+  initialName?: string;
   mode?: "full" | "onboarding";
-  onSaved?: (customer: Pick<CustomerRecord, "id" | "name" | "phone">) => void;
+  phoneRequired?: boolean;
+  onSaved?: (
+    customer: Pick<CustomerRecord, "id" | "name" | "phone">,
+    result: { possibleDuplicate: boolean },
+  ) => void;
   onBusyChange?: (busy: boolean) => void;
   onCancel?: () => void;
 }) {
@@ -48,6 +55,8 @@ export function CustomerForm({
       const value = fields.get(name);
       return typeof value === "string" ? value : "";
     };
+    const savedName = fieldText("name").trim();
+    const savedPhone = fieldText("phone").trim();
     try {
       const response = await fetch(
         initial
@@ -81,17 +90,17 @@ export function CustomerForm({
         throw new Error(translate(locale, "Customer could not be saved."));
       }
 
-      if (!initial) form.reset();
       setMessage(result.possibleDuplicate
         ? translate(locale, "Customer saved. A similar name or phone number already exists; check before adding another record.")
         : translate(locale, "Customer saved."));
       if (!initial && result.id) {
         onSaved?.({
           id: result.id,
-          name: fieldText("name").trim(),
-          phone: fieldText("phone").trim(),
-        });
+          name: savedName,
+          phone: savedPhone,
+        }, { possibleDuplicate: result.possibleDuplicate === true });
       }
+      if (!initial) form.reset();
       router.refresh();
     } catch (submissionError) {
       setError(
@@ -117,18 +126,20 @@ export function CustomerForm({
             maxLength={120}
             name="name"
             required
-            defaultValue={initial?.name}
+            defaultValue={initial?.name ?? initialName}
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="customer-phone">{translate(locale, "Phone")}</FieldLabel>
+          <FieldLabel htmlFor="customer-phone">
+            {translate(locale, "Phone")} {!phoneRequired && <span className="font-normal text-muted">{translate(locale, "Optional")}</span>}
+          </FieldLabel>
           <input
             autoComplete="tel"
             className="min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/10"
             id="customer-phone"
             maxLength={24}
             name="phone"
-            required
+            required={phoneRequired}
             type="tel"
             defaultValue={initial?.phone}
           />
