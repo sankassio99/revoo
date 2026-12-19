@@ -207,8 +207,8 @@ export function AppointmentClientStep({
                 {initials(customer.name)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-ink">{customer.name}</span>
-                <span className="mt-0.5 block truncate text-xs text-muted">
+                <span className="block text-sm font-medium text-ink">{customer.name}</span>
+                <span className="mt-0.5 block text-xs text-muted">
                   {customer.phone ? maskPhone(customer.phone) : t("No phone on file")}
                   {customer.lastVisitAt && (
                     <> · {t("Last visit")} {formatDate(new Date(customer.lastVisitAt), locale, { timeZone, day: "numeric", month: "short" })}</>

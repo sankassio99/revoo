@@ -65,6 +65,11 @@ export function CatalogServiceSection({
 
   async function submitService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const durationMinutes = Number(duration);
+    if (!Number.isSafeInteger(durationMinutes) || durationMinutes <= 0) {
+      setError(translate(locale, "Enter a positive whole number of minutes."));
+      return;
+    }
     const amount = Number(price);
     if (!Number.isFinite(amount) || amount < 0) {
       setError(translate(locale, "Enter a non-negative service price."));
@@ -72,7 +77,7 @@ export function CatalogServiceSection({
     }
     const value = {
       name: serviceName,
-      durationMinutes: Number(duration),
+      durationMinutes,
       priceMinorUnits: Math.round(amount * 100),
     };
     const saved = await save(
@@ -160,7 +165,7 @@ export function CatalogServiceSection({
                   <ShootingStar className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{service.name}</p>
+                  <p className="text-sm font-medium text-ink">{service.name}</p>
                   <p className="mt-1 text-xs text-muted">
                     {formatNumber(service.durationMinutes, locale)} {translate(locale, "min")} <span className="px-1 text-line">·</span>
                     {formatCurrency(service.priceMinorUnits / 100, currency, locale)}
@@ -276,9 +281,27 @@ export function CatalogServiceSection({
                   </Field>
                 )}
                 <Field className="sm:col-span-2">
-                  <p className="text-xs font-medium text-ink">{translate(locale, "Duration in minutes")}</p>
+                  <FieldLabel htmlFor="catalog-service-duration">{translate(locale, "Duration in minutes")}</FieldLabel>
+                  <div className="relative">
+                    <Input
+                      aria-label={translate(locale, "Duration in minutes")}
+                      className="pr-14"
+                      id="catalog-service-duration"
+                      min={1}
+                      onChange={(event) => setDuration(event.target.value)}
+                      required
+                      step={1}
+                      type="number"
+                      value={duration}
+                      variant="outlined"
+                    />
+                    <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">
+                      {translate(locale, "min")}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-muted">{translate(locale, "Suggested durations")}</p>
                   <ToggleGroup
-                    aria-label={translate(locale, "Duration in minutes")}
+                    aria-label={translate(locale, "Suggested durations")}
                     className="flex flex-wrap gap-2"
                     multiple={false}
                     onValueChange={(value) => {
