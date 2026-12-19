@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -80,6 +88,7 @@ export function AppointmentCreationFlow({
   const [availabilityEpoch, setAvailabilityEpoch] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [closeConfirmationOpen, setCloseConfirmationOpen] = useState(false);
 
   const selectedServices = useMemo(
     () => services.filter((service) => serviceIds.includes(service.id)),
@@ -215,7 +224,8 @@ export function AppointmentCreationFlow({
   }
 
   return (
-    <Sheet open onOpenChange={(open) => { if (!open) closeFlow(); }}>
+    <>
+      <Sheet open onOpenChange={(open) => { if (!open) closeFlow(); }}>
       <SheetContent
         className={`!inset-0 !h-[100dvh] !w-full !max-w-none !gap-0 !rounded-none !border-0 !p-0 ${step === "complete" ? "!bg-white" : "!bg-[#f5f4f0]"}`}
         showCloseButton={false}
@@ -239,6 +249,18 @@ export function AppointmentCreationFlow({
                 : <IconArrowLeft aria-hidden="true" size={18} />}
             </button>
             {step !== "complete" && <p className="min-w-0 flex-1 text-left text-lg font-semibold tracking-[-0.03em] text-ink">{t("New appointment")}</p>}
+            {stepIndex(step) > stepIndex("date") && (
+              <Button
+                aria-label={t("Close appointment flow")}
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-ink hover:bg-surface"
+                onClick={() => setCloseConfirmationOpen(true)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <IconX aria-hidden="true" size={15} />
+              </Button>
+            )}
           </div>
           {step !== "complete" && (
             <nav aria-label={t("Appointment steps")} className="flex justify-center mx-auto mt-3 max-w-2xl">
@@ -398,6 +420,35 @@ export function AppointmentCreationFlow({
           </footer>
         )}
       </SheetContent>
-    </Sheet>
+      </Sheet>
+      <Dialog onOpenChange={setCloseConfirmationOpen} open={closeConfirmationOpen}>
+        {closeConfirmationOpen && (
+          <DialogContent backdropClassName="z-[70]" className="z-[80]">
+            <DialogHeader>
+              <DialogTitle>{t("Close appointment flow?")}</DialogTitle>
+              <DialogDescription>{t("Your progress will be lost if you close now.")}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button
+                className="w-full sm:w-auto"
+                onClick={() => setCloseConfirmationOpen(false)}
+                type="button"
+                variant="outline"
+              >
+                {t("Keep editing")}
+              </Button>
+              <Button
+                className="w-full sm:w-auto"
+                onClick={closeFlow}
+                type="button"
+                variant="destructive"
+              >
+                {t("Close")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+    </>
   );
 }
