@@ -361,6 +361,7 @@ export function AppointmentCreationFlow({
                   loadAvailability={fetchAppointmentAvailability}
                   canChangeProfessional={role === "owner"}
                   date={selectedDate}
+                  showNextFreeSlot={false}
                   onCanContinue={updateCanContinue}
                   onProfessionalChange={changeProfessional}
                   onTimeChange={changeTime}

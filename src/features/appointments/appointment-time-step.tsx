@@ -26,6 +26,7 @@ export function AppointmentTimeStep({
   selectedTime,
   availabilityEpoch,
   provisional = false,
+  showNextFreeSlot = true,
   loadAvailability,
   canChangeProfessional,
   onProfessionalChange,
@@ -40,6 +41,7 @@ export function AppointmentTimeStep({
   selectedTime: string;
   availabilityEpoch: number;
   provisional?: boolean;
+  showNextFreeSlot?: boolean;
   loadAvailability: AvailabilityLoader;
   canChangeProfessional: boolean;
   onProfessionalChange: (professionalId: string) => void;
@@ -59,7 +61,7 @@ export function AppointmentTimeStep({
     ),
     [professionals, serviceIds],
   );
-  const endDate = addCalendarDays(date, 30);
+  const endDate = showNextFreeSlot ? addCalendarDays(date, 30) : date;
   const requestKey = `${tenantId}:${date}:${endDate}:${professionalId}:${serviceIds.join(",")}:${availabilityEpoch}`;
   const loading = availabilityState?.key !== requestKey;
   const availability = availabilityState?.key === requestKey ? availabilityState.value : null;
@@ -98,9 +100,11 @@ export function AppointmentTimeStep({
   const day = availability?.days.find((item) => item.date === date);
   const morning = day?.availableTimes.filter((time) => minutes(time) < 12 * 60) ?? [];
   const afternoon = day?.availableTimes.filter((time) => minutes(time) >= 12 * 60) ?? [];
-  const nextSlot = availability?.days
-    .flatMap((availableDay) => availableDay.availableTimes.map((time) => ({ date: availableDay.date, time })))
-    .find((slot) => slot.date > date || slot.time > (selectedTime || "00:00"));
+  const nextSlot = showNextFreeSlot
+    ? availability?.days
+        .flatMap((availableDay) => availableDay.availableTimes.map((time) => ({ date: availableDay.date, time })))
+        .find((slot) => slot.date > date || slot.time > (selectedTime || "00:00"))
+    : undefined;
   const canContinue =
     !loading &&
     !error &&

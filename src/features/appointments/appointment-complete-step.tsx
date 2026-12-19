@@ -77,7 +77,7 @@ export function AppointmentCompleteStep({
 
   return (
     <section aria-labelledby="appointment-complete-title" className="grid gap-6 bg-white pb-8 text-left">
-      <div className="relative isolate overflow-hidden rounded-[28px] bg-brand px-5 pb-5 pt-[22px] text-white sm:px-6">
+      <div className="relative isolate overflow-hidden rounded-[28px] bg-ink px-5 pb-5 pt-[22px] text-white sm:px-6">
         <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-[60px] -z-10 size-[220px] rounded-full border border-white/15" />
         <span aria-hidden="true" className="pointer-events-none absolute -bottom-11 -right-6 -z-10 size-[140px] rounded-full border border-white/15" />
         <span className="grid size-14 place-items-center rounded-full bg-leaf text-leaf-deep">
