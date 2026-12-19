@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconX } from "@tabler/icons-react";
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AppointmentDateStep } from "@/features/appointments/appointment-date-step";
@@ -15,6 +14,7 @@ import { LanguageSelector } from "@/features/i18n/language-selector";
 import { ClientIdentification } from "@/features/public-booking/client-identification";
 import { BookingConfirmation, type PublicBookingConfirmation } from "@/features/public-booking/booking-confirmation";
 import { fetchPublicAppointmentAvailability } from "@/features/public-booking/public-availability.loader";
+import { PublicProfessionalStep } from "@/features/public-booking/public-professional-step";
 import type { PublicBookingOptions } from "@/features/public-booking/public-booking.types";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format";
 import { translate } from "@/lib/i18n/messages";
@@ -288,29 +288,11 @@ export function BookingSelection({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-5 sm:px-7 sm:pt-7">
         <div className="mx-auto w-full max-w-2xl">
           {step === "professional" && (
-            <section aria-labelledby="public-professional-title" className="grid gap-4">
-              <div>
-                <h2 className="text-2xl font-medium tracking-[-0.04em]" id="public-professional-title">{t("Who would you like to see?")}</h2>
-                <p className="mt-1 text-sm text-muted">{t("Choose a professional before choosing a date.")}</p>
-              </div>
-              {bookableProfessionals.map((professional) => (
-                <button
-                  aria-pressed={selection.professionalId === professional.id}
-                  className={`flex min-h-[72px] items-center gap-3 rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${selection.professionalId === professional.id ? "border-brand bg-white" : "border-transparent bg-white hover:border-line"}`}
-                  key={professional.id}
-                  onClick={() => chooseProfessional(professional.id)}
-                  type="button"
-                >
-                  <Avatar name={professional.name} size={40} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{professional.name}</span>
-                    <span className="mt-0.5 block truncate text-xs text-muted">{t("Professional")}</span>
-                  </span>
-                  {selection.professionalId === professional.id && <IconCheck aria-hidden="true" className="text-brand" size={18} />}
-                </button>
-              ))}
-              {bookableProfessionals.length === 0 && <Card className="p-4 text-sm text-muted">{t("This workspace has no bookable services or professionals at the moment. Please check again later.")}</Card>}
-            </section>
+            <PublicProfessionalStep
+              professionals={bookableProfessionals}
+              selectedProfessionalId={selection.professionalId}
+              onSelectProfessional={chooseProfessional}
+            />
           )}
 
           {step === "date" && selectedProfessional && (
